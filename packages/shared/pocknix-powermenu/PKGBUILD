@@ -1,0 +1,30 @@
+# pocknix-powermenu: keeps Plasma's power menu loaded so a long press shows it at once, and buzzes
+# through feedbackd when the power key has been held long enough to open it.
+pkgname=pocknix-powermenu
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="pocknix power menu daemon: preloaded Plasma logout prompt and a long-press buzz"
+arch=('aarch64')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('systemd-libs'
+         'plasma-workspace'   # ships ksmserver-logout-greeter, the menu kept loaded
+         'feedbackd')         # the buzz goes through its Haptic interface
+makedepends=('gcc')
+source=('pocknix-powermenud.c' 'pocknix-powermenud.service')
+sha256sums=('SKIP' 'SKIP')
+
+build() {
+  cd "${srcdir}"
+  # shellcheck disable=SC2086 # makepkg's flag strings are meant to split
+  gcc ${CFLAGS} ${LDFLAGS} -o pocknix-powermenud pocknix-powermenud.c -lsystemd
+}
+
+package() {
+  install -Dm755 "${srcdir}/pocknix-powermenud" "${pkgdir}/usr/lib/pocknix/pocknix-powermenud"
+  install -Dm644 "${srcdir}/pocknix-powermenud.service" \
+    "${pkgdir}/usr/lib/systemd/user/pocknix-powermenud.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants"
+  ln -s ../pocknix-powermenud.service \
+    "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants/pocknix-powermenud.service"
+}

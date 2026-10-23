@@ -2,7 +2,7 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-kde
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="pocknix KDE defaults shared by the Plasma desktop flavours"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -14,7 +14,8 @@ depends=('bash'
          'powerdevil'
          'kscreen'           # kscreen-doctor drives the rotated-DSI transform
          'plasma-nm'
-         'bluedevil')
+         'bluedevil'
+         'pocknix-powermenu')  # the power menu preloaded, plus the long-press buzz
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 conflicts=('pocknix-desktop<0.1.0-27')
 source=('pocknix-desktop-rotate' 'pocknix-desktop-rotate.desktop'
