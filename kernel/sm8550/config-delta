@@ -1,0 +1,7 @@
+# scripts/config arguments applied over kernel/sm8550/config/linux.aarch64.conf before olddefconfig
+# (build-kernel.sh configure()). One or more arguments per line; # starts a comment.
+
+# 512 KiB printk buffer: with /sys/power/pm_print_times on (the resume-timing sleep hook turns
+# it on for the sleep window only), one s2idle cycle logs two lines per device per PM phase,
+# which overflows the 128 KiB default before journald thaws and drains it.
+--set-val LOG_BUF_SHIFT 19
