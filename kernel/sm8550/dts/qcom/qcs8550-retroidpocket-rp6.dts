@@ -210,6 +210,28 @@
     status = "disabled";
 };
 
+/*
+ * Retroid's own card: the RP6 internal mics are DMIC3 (MIC BIAS3) and DMIC7 (MIC BIAS4), and the
+ * model names the topology (qcom/sm8550/<model>-tplg.bin) and the UCM the card loads.
+ */
+&{/sound} {
+	model = "SM8550-RetroidPocket-I2S";
+	widgets =
+			"Microphone", "Digital Mic2",
+			"Microphone", "Digital Mic6";
+	audio-routing =
+			"IN1_HPHL", "HPHL_OUT",
+			"IN2_HPHR", "HPHR_OUT",
+			"AMIC2", "MIC BIAS2",
+			"DMIC3", "Digital Mic2",
+			"DMIC3", "MIC BIAS3",
+			"DMIC7", "Digital Mic6",
+			"DMIC7", "MIC BIAS4",
+			"TX SWR_INPUT1", "ADC2_OUTPUT",
+			"TX SWR_INPUT6", "DMIC3_OUTPUT",
+			"TX SWR_INPUT10", "DMIC7_OUTPUT";
+};
+
 /* The family dtsi enables the second DSI PHY for the dual-screen boards; the RP6 has one panel. */
 &mdss_dsi1_phy {
 	status = "disabled";

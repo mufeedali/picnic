@@ -4,7 +4,7 @@
 # there, so linux-firmware updates never revert the ath12k board file that wifi needs.
 pkgname=pocknix-firmware-sm8550
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="SM8550 family vendor firmware (wifi, ADSP/CDSP, audio, VPU), immune to linux-firmware updates"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -100,8 +100,26 @@ sha256sums=(
   '177560c224c73d040836b17082348036430ecf59e8a32d7736ce2b80b2634f97'
 )
 
+# The RP6 card's AudioReach topology (its DTS names the card SM8550-RetroidPocket-I2S). Only
+# the m4 source is published, so it is built here; the result is checked against the pinned
+# hash so a moved source or toolchain cannot ship a different graph unnoticed.
+_rptplg=2c2f735ae853e450ea50142435a6585c32711509   # RetroidPocket/audioreach-topology
+_rptplg_sha256=dcf16ebd12236a157c250a10a26fae3617ed4992febbdd924e8fea82111c5473
+makedepends=('m4' 'alsa-utils' 'git')
+source+=("audioreach-topology::git+https://github.com/RetroidPocket/audioreach-topology.git#commit=${_rptplg}")
+sha256sums+=('SKIP')
+
+build() {
+  cd "${srcdir}/audioreach-topology"
+  m4 -I . SM8550-RetroidPocket-I2S.m4 > SM8550-RetroidPocket-I2S.conf
+  alsatplg -c SM8550-RetroidPocket-I2S.conf -o SM8550-RetroidPocket-I2S-tplg.bin
+  echo "${_rptplg_sha256}  SM8550-RetroidPocket-I2S-tplg.bin" | sha256sum -c -
+}
+
 package() {
   local _f
+  install -Dm644 "${srcdir}/audioreach-topology/SM8550-RetroidPocket-I2S-tplg.bin" \
+    "${pkgdir}/usr/lib/firmware/updates/qcom/sm8550/SM8550-RetroidPocket-I2S-tplg.bin"
   for _f in "${_extrafw_files[@]}"; do
     install -Dm644 "${srcdir}/${_extrafw:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
   done
