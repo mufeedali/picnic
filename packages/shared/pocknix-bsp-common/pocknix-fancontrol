@@ -1,7 +1,9 @@
 #!/bin/sh
-# pocknix-fancontrol — fan curve, run as root. Nothing else takes PWM control of the fan, so
-# without this it never spins and the device cooks. /var/lib/pocknix/fan-mode is re-read every
-# tick, so switching curves is a bare file write with no service restart.
+# pocknix-fancontrol — fan curve, run as root. Where the DTS maps thermal trips onto the fan, the
+# kernel drives it and this only moves those trips per mode; elsewhere nothing else takes PWM
+# control of the fan, so without this it never spins and the device cooks.
+# /var/lib/pocknix/fan-mode is re-read every tick, so switching curves is a bare file write with
+# no service restart.
 set -u
 
 MODE_FILE=/var/lib/pocknix/fan-mode
@@ -52,6 +54,46 @@ curve_temps() {
 FAN_MODE=1
 [ "$(cat "$(dirname "${FAN_PWM}")/name" 2>/dev/null)" = "pwmfan" ] && FAN_MODE=3
 [ -e "${FAN_EN}" ] && echo "${FAN_MODE}" > "${FAN_EN}" 2>/dev/null
+
+# Kernel-driven fan: "<zone dir> <trip> <level>" for every trip mapped onto pwm-fan, one trip per
+# cooling level. A zone's trips are ranked by temperature, and a zone spanning fewer than the
+# curve's seven levels holds the top ones (the sm8550 big-core and GPU zones span three).
+fan_trips() {
+  for z in /sys/class/thermal/thermal_zone*/; do
+    for c in "${z}"cdev[0-9]*; do
+      case "${c}" in *_trip_point|*_weight) continue ;; esac
+      [ "$(cat "${c}/type" 2>/dev/null)" = "pwm-fan" ] || continue
+      t="$(cat "${c}_trip_point" 2>/dev/null)" || continue
+      printf '%s %s %s\n' "${z}" "$(cat "${z}trip_point_${t}_temp" 2>/dev/null)" "${t}"
+    done
+  done | sort -k1,1 -k2,2n | awk '
+    { z[NR] = $1; t[NR] = $3; n[$1]++ }
+    END { for (i = 1; i <= NR; i++) { r[z[i]]++; if (n[z[i]] <= 7) print z[i], t[i], 7 - n[z[i]] + r[z[i]] } }'
+}
+
+# A mode's curve as the seven thresholds of levels 1-7, lowest first.
+level_temps() { curve_temps "$1" | awk '{ for (i = 7; i >= 1; i--) printf "%s ", $i }'; }
+
+# The kernel keeps the fan cooling if this exits, so nothing to restore; writing pwm1_enable 0
+# here would hard-stop the fan under the kernel's feet.
+KTRIPS="$(fan_trips)"
+if [ -n "${KTRIPS}" ]; then
+  echo "pocknix-fancontrol: kernel drives the fan, setting $(printf '%s\n' "${KTRIPS}" | wc -l) trip temperatures per mode"
+  # Not a mode name: an unset mode file reads empty and must still apply quiet on the first tick.
+  LAST_MODE="-"
+  while :; do
+    MODE="$(effective_mode)"
+    if [ "${MODE}" != "${LAST_MODE}" ]; then
+      TEMPS="$(level_temps "${MODE}")"
+      printf '%s\n' "${KTRIPS}" | while read -r z t level; do
+        echo "${TEMPS}" | cut -d' ' -f"${level}" > "${z}trip_point_${t}_temp" 2>/dev/null
+      done
+      LAST_MODE="${MODE}"
+    fi
+    sleep 3
+  done
+fi
+
 trap '[ -e "${FAN_EN}" ] && echo 0 > "${FAN_EN}" 2>/dev/null; exit 0' INT TERM
 
 LAST=""; LAST_TH=0; LAST_MODE=""
