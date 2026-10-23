@@ -52,13 +52,29 @@ packages() { changed_dirs | while read -r d; do describe "${d}"; done; }
 
 cmd_list() { packages | awk '{print $1, $2}'; }
 
+# What `make kernel` reads, as committed: the SoC and common kernel trees and the build script.
+# Empty when any of it has uncommitted changes, so a dirty tree always rebuilds.
+KERNEL_INPUTS=("kernel/${SOC}" kernel/common scripts/build-kernel.sh scripts/lib.sh)
+kernel_stamp() {
+  [ -z "$(git -C "${POCKNIX_ROOT}" status --porcelain -- "${KERNEL_INPUTS[@]}")" ] || return 0
+  local p
+  for p in "${KERNEL_INPUTS[@]}"; do git -C "${POCKNIX_ROOT}" rev-parse "HEAD:${p}"; done | paste -sd' '
+}
+
 cmd_build() {
-  local names
+  local names stamp stampfile="${KERNEL_BUILD_DIR}/out/mymods-stamp"
   names="$(packages | awk '{print $1}' | paste -sd' ')"
   [ -n "${names}" ] || die "nothing differs from ${BASE}"
   if packages | awk '{print $1}' | grep -qx "${KERNEL_PKG}"; then
-    log "building ${KERNEL_PKG}"
-    make -C "${POCKNIX_ROOT}" kernel DEVICE="${DEVICE}"
+    stamp="$(kernel_stamp)"
+    # out/ is wiped at the start of every kernel build, so a stamp there means that build finished.
+    if [ -n "${stamp}" ] && [ "$(cat "${stampfile}" 2>/dev/null)" = "${stamp}" ]; then
+      ok "${KERNEL_PKG}: already built from these sources"
+    else
+      log "building ${KERNEL_PKG}"
+      make -C "${POCKNIX_ROOT}" kernel DEVICE="${DEVICE}"
+      [ -z "${stamp}" ] || printf '%s\n' "${stamp}" > "${stampfile}"
+    fi
   fi
   log "packaging: ${names}"
   sudo make -C "${POCKNIX_ROOT}" packages DEVICE="${DEVICE}" PKG="${names}"

@@ -213,6 +213,17 @@ build_one() {
   # earlier this run) — only here, when actually building; skipped packages must not
   # each pay a network DB refresh.
   chroot "${BROOT}" pacman -Sy --noconfirm >/dev/null 2>&1 || true
+  # Build tools go in as root here: -d (below) skips makedepends, and -s installs them through
+  # the chroot's sudo, which fails under qemu-user when binfmt lacks the C (credentials) flag.
+  local mdeps
+  mdeps="$(chroot "${BROOT}" runuser -u builder -- \
+             bash -lc "cd /build/${name} && LC_ALL=C ${env} makepkg --printsrcinfo" 2>/dev/null \
+           | sed -n 's/^\tmakedepends = \([^<>=]*\).*/\1/p' | sort -u | paste -sd' ')"
+  if [ -n "${mdeps}" ]; then
+    # shellcheck disable=SC2086 # one word per package
+    chroot "${BROOT}" pacman -S --needed --noconfirm --asdeps ${mdeps} >/dev/null \
+      || warn "${name}: could not install makedepends (${mdeps})"
+  fi
   # The kernel package is THIN: it doesn't compile the kernel (no makepkg/toolchain in the
   # chroot for that), it just packages `make kernel`'s output. Stage ${KERNEL_BUILD_DIR}/out
   # into the package build dir as ./staged so its package() can lay it out as /boot +
