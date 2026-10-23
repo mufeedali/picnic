@@ -1,0 +1,4 @@
+# The RSInput MCU's raw node only feeds InputPlumber, which reads evdev directly. udev's input_id
+# tags it ID_INPUT_MOUSE, so libinput hands KWin a pointer and Plasma shows a cursor until the
+# first touch: keep it off libinput.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{phys}=="rsinput-gamepad/input0", ENV{LIBINPUT_IGNORE_DEVICE}="1"

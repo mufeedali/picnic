@@ -2,7 +2,7 @@
 # ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-plasma-mobile
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="pocknix desktop flavour: Plasma Mobile"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -13,7 +13,8 @@ depends=('bash'
          'pocknix-homescreen'
          'plasma-nano'
          'plasma-settings'
-         'qt6-tools')        # qdbus6 for the taskpanel removal
+         'qt6-tools'         # qdbus6 for the taskpanel removal
+         'feedbackd')        # the shell's haptics: without it every vibration fails
 provides=('pocknix-desktop-flavour')
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 conflicts=('pocknix-desktop<0.1.0-27')
