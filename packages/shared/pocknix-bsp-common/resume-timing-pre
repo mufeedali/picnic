@@ -1,0 +1,14 @@
+#!/bin/sh
+# Per-device PM timings for this sleep only: pm_print_times logs two lines per device per PM
+# phase, too many to leave on. The post hook reads the resume half back and turns both off.
+for k in pm_print_times pm_debug_messages; do
+  [ -w "/sys/power/${k}" ] && echo 1 > "/sys/power/${k}" 2>/dev/null
+done
+# Wi-Fi reconnect time is only meaningful if it was up when we went to sleep.
+mkdir -p /run/pocknix
+if nmcli -t -g TYPE,STATE device 2>/dev/null | grep -qx 'wifi:connected'; then
+  : > /run/pocknix/resume-timing-wifi
+else
+  rm -f /run/pocknix/resume-timing-wifi
+fi
+exit 0
