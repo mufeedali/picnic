@@ -1526,7 +1526,7 @@
 		bias-pull-down;
 	};
 
-	dsi_p_te_suspend: dsi-s-te-suspend-state {
+	dsi_p_te_suspend: dsi-p-te-suspend-state {
 		pins = "gpio86";
 		function = "mdp_vsync";
 		drive-strength = <2>;
