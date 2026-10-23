@@ -1,0 +1,84 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] input: rsinput: run the MCU re-init after resume in a work item
+
+rsinput_resume() re-powered the gamepad MCU and ran the full power-up and
+version handshake (rsinput_init_commands) before returning, ~340 ms on the
+RP6. System resume waits for every device callback before thawing
+userspace, so the display could not come back until the controller had.
+
+Re-enable the supply in resume and hand the handshake to a work item. The
+init path stays single-threaded: suspend and remove cancel (and wait for)
+the work before touching the MCU, so a wake straight back into sleep
+cannot race it. The controller comes back alongside the display instead of
+ahead of it.
+---
+diff --git a/drivers/input/joystick/rsinput.c b/drivers/input/joystick/rsinput.c
+index 66f1b753f..63916569d 100644
+--- a/drivers/input/joystick/rsinput.c
++++ b/drivers/input/joystick/rsinput.c
+@@ -166,6 +166,12 @@ struct rsinput_driver {
+      * handshake cannot falsely complete the wait.
+      */
+     bool version_ack_pending;
++    /*
++     * Runs the MCU power-up and version handshake after system resume, so the
++     * wake does not wait ~350 ms for the controller before userspace (and the
++     * display) can come back. Cancelled before suspend and remove.
++     */
++    struct work_struct resume_work;
+ };
+ 
+ static bool rumble_enable = true;
+@@ -601,6 +607,16 @@ static ssize_t rumble_enable_store(struct device *dev, struct device_attribute *
+ 
+ static DEVICE_ATTR_RW(rumble_enable);
+ 
++static void rsinput_resume_work(struct work_struct *work)
++{
++    struct rsinput_driver *drv = container_of(work, struct rsinput_driver, resume_work);
++    int error;
++
++    error = rsinput_init_commands(drv);
++    if (error)
++        dev_err(&drv->serdev->dev, "MCU re-init after resume failed: %d\n", error);
++}
++
+ static int rsinput_probe(struct serdev_device *serdev) {
+     struct rsinput_driver *drv;
+     u32 gamepad_bus = 0;
+@@ -614,6 +630,7 @@ static int rsinput_probe(struct serdev_device *serdev) {
+     return -ENOMEM;
+ 
+     init_completion(&drv->version_ack);
++    INIT_WORK(&drv->resume_work, rsinput_resume_work);
+ 
+     drv->invert_x = device_property_present(&serdev->dev, "invert-x");
+     drv->invert_y = device_property_present(&serdev->dev, "invert-y");
+@@ -772,6 +789,7 @@ static int rsinput_probe(struct serdev_device *serdev) {
+ static void rsinput_remove(struct serdev_device *serdev) {
+     struct rsinput_driver *drv = serdev_device_get_drvdata(serdev);
+ 
++    cancel_work_sync(&drv->resume_work);
+     serdev_device_close(serdev);
+     input_unregister_device(drv->input);
+     if (drv->enable_gpio)
+@@ -789,6 +807,9 @@ static int rsinput_suspend(struct device *dev)
+     struct rsinput_driver *drv = dev_get_drvdata(dev);
+     int error;
+ 
++    /* A wake straight back into sleep must not race the deferred init. */
++    cancel_work_sync(&drv->resume_work);
++
+     /*
+      * The MCU streams gamepad reports continuously over the UART. If it keeps
+      * sending across the system-suspend teardown, the geni-serial RX interrupt
+@@ -832,7 +853,8 @@ static int rsinput_resume(struct device *dev)
+         drv->vdd_off = false;
+     }
+ 
+-    return rsinput_init_commands(drv);
++    schedule_work(&drv->resume_work);
++    return 0;
+ }
+ 
+ static DEFINE_SIMPLE_DEV_PM_OPS(rsinput_pm_ops, rsinput_suspend, rsinput_resume);
