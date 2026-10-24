@@ -119,6 +119,25 @@ setup_chroot() {
   [ "${mem_jobs}" -ge 1 ] && [ "${mem_jobs}" -lt "${jobs}" ] && jobs="${mem_jobs}"
   sed -i -E "s/^#?MAKEFLAGS=.*/MAKEFLAGS=\"-j${jobs}\"/" "${BROOT}/etc/makepkg.conf"
 
+  # Under qemu-user, CMake's find_package intermittently skips config dirs that exist (a leaked
+  # malloc errno trips kwsys's directory reader; scripts/qemu-readdir-errno.c has the mechanism).
+  # makepkg.conf preloads that shim into every build step: it only changes errno at the end of a
+  # directory, so it is harmless to the rest. Native builds need none of it.
+  local shim_src=/usr/local/src/pocknix/qemu-readdir-errno.c shim=/usr/local/lib/pocknix-qemu-readdir-errno.so
+  sed -i '/^# pocknix: qemu readdir shim/,+1d' "${BROOT}/etc/makepkg.conf"
+  if [ "$(uname -m)" = "aarch64" ]; then
+    rm -f "${BROOT}${shim}" "${BROOT}${shim_src}"
+  else
+    if ! cmp -s "${POCKNIX_ROOT}/scripts/qemu-readdir-errno.c" "${BROOT}${shim_src}" || [ ! -e "${BROOT}${shim}" ]; then
+      install -Dm644 "${POCKNIX_ROOT}/scripts/qemu-readdir-errno.c" "${BROOT}${shim_src}"
+      mkdir -p "${BROOT}$(dirname "${shim}")"
+      chroot "${BROOT}" gcc -shared -fPIC -O2 -o "${shim}" "${shim_src}" -ldl \
+        || die "could not build the qemu readdir shim for CMake in the build chroot"
+    fi
+    printf '# pocknix: qemu readdir shim, see %s\nexport LD_PRELOAD=%s\n' "${shim_src}" "${shim}" \
+      >> "${BROOT}/etc/makepkg.conf"
+  fi
+
   # Local [pocknix] repo so a package can depend on another locally-built one. Points at
   # the bind-mounted /localrepo. SigLevel Never, same reason as build-image.sh's
   # append_local_repo: a signed localrepo db makes Optional TrustAll die on the unknown

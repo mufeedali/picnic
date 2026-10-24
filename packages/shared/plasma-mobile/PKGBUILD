@@ -29,11 +29,7 @@ prepare() {
 }
 
 build() {
-  # Configured without SOURCE_DATE_EPOCH: in the qemu build chroot, CMake 4.4.4 with makepkg's
-  # flags AND that variable in its environment stops finding Qt6 config dirs partway through
-  # (Qt6Gui, then Qt6QmlWorkerScript), every time; drop either and it configures. The trigger
-  # is unexplained (it isn't read by anything that searches), so this sidesteps it.
-  env -u SOURCE_DATE_EPOCH cmake -B build -S "${pkgname}-${pkgver}" -D KDE_INSTALL_LIBEXECDIR=lib -D BUILD_TESTING=OFF
+  cmake -B build -S "${pkgname}-${pkgver}" -D KDE_INSTALL_LIBEXECDIR=lib -D BUILD_TESTING=OFF
   cmake --build build
 }
 
