@@ -7,11 +7,19 @@ that is ~540 ms in resume_early (mhi start until mission mode) plus 140-310 ms
 in resume, during which nothing after it in system resume runs: on the RP6 it is
 ~0.7 s of the ~1 s to thawed tasks, ahead of the display coming back.
 
-The device is only needed once mac80211 starts the hw. Leave it down in
-resume_early and do the power up and the wait from ath12k_mac_op_start()
-instead. Resumed with an interface up, mac80211 starts the hw during resume and
-the cost is unchanged; resumed with none up (userspace took it down for the
-sleep), it moves to whenever one next comes up, after system resume.
+The device is only needed once mac80211 starts the hw, which it does in resume
+only for an interface running at suspend. When none is, leave the device down
+across resume and do the power up and the wait from ath12k_mac_op_start()
+instead, which then runs after system resume; otherwise suspend and resume as
+before.
+
+A deferred power up needs a full MHI power down at suspend, not the one that
+keeps the MHI devices: the kept QRTR device prepares its channels in its own
+resume_early, which fails with the device still down (-ENOTCONN), and nothing
+prepares them again, so QMI never reaches the firmware and the hw start times
+out. Powered down fully, the MHI devices are removed and are created and probed
+again when the power up reaches mission mode, as at boot; that is after system
+resume, when probing is allowed again.
 
 A suspend while the power up is still pending skips suspend_late entirely: the
 irqs are already disabled, and disabling the CE irqs again would nest past the
@@ -20,12 +28,38 @@ no-op for a device that never finished init, which covers remove and shutdown.
 ---
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -167,6 +167,14 @@
+@@ -159,6 +159,25 @@
+ }
+ EXPORT_SYMBOL(ath12k_core_suspend);
+ 
++/* mac80211 restarts the hw in resume only for an interface running at suspend. */
++static bool ath12k_core_wdev_running(struct ath12k_base *ab)
++{
++	struct wiphy *wiphy = ath12k_ar_to_hw(ab->pdevs[0].ar)->wiphy;
++	struct wireless_dev *wdev;
++	bool running = false;
++
++	rcu_read_lock();
++	list_for_each_entry_rcu(wdev, &wiphy->wdev_list, list) {
++		if (wdev_running(wdev)) {
++			running = true;
++			break;
++		}
++	}
++	rcu_read_unlock();
++
++	return running;
++}
++
+ int ath12k_core_suspend_late(struct ath12k_base *ab)
+ {
+ 	int ret;
+@@ -167,12 +186,32 @@
  	if (ret <= 0)
  		return ret;
  
 +	/*
-+	 * Still down from the last resume: its irqs are already disabled, and
++	 * Still down from the last suspend: its irqs are already disabled, and
 +	 * disabling the CE irqs again would nest past the single enable of the
 +	 * eventual power up.
 +	 */
@@ -35,23 +69,39 @@ no-op for a device that never finished init, which covers remove and shutdown.
  	ath12k_acpi_stop(ab);
  
  	ath12k_hif_irq_disable(ab);
-@@ -186,14 +194,46 @@
+ 	ath12k_hif_ce_irq_disable(ab);
+ 
+-	ath12k_hif_power_down(ab, true);
++	/*
++	 * Booting the firmware in resume takes ~0.5 s, and the rest of system
++	 * resume waits for it. With no interface running, mac80211 does not
++	 * start the hw in resume, so leave the device down until it next does
++	 * (ath12k_core_resume_power_up()), which is after resume. Power it down
++	 * fully then: its MHI devices go too and are probed again at that power
++	 * up, as at boot. Kept, the QRTR one would prepare its channels in its
++	 * own resume_early, which fails with the device still down, and QMI
++	 * would never reach the firmware.
++	 */
++	ab->resume_power_up_pending = !ath12k_core_wdev_running(ab);
++
++	ath12k_hif_power_down(ab, !ab->resume_power_up_pending);
+ 
+ 	return 0;
+ }
+@@ -186,6 +225,9 @@
  	if (ret <= 0)
  		return ret;
  
-+	/*
-+	 * Booting the firmware takes ~0.5 s here, and the rest of system resume
-+	 * waits for it; mac80211 only needs the device once it starts the hw,
-+	 * so defer the power up to that (ath12k_core_resume_power_up()). Resumed
-+	 * with an interface up, that is still within resume, as before; with
-+	 * none up, it is whenever one next comes up.
-+	 */
-+	ab->resume_power_up_pending = true;
++	if (ab->resume_power_up_pending)
++		return 0;
 +
-+	return 0;
-+}
-+EXPORT_SYMBOL(ath12k_core_resume_early);
-+
+ 	reinit_completion(&ab->restart_completed);
+ 	ret = ath12k_hif_power_up(ab);
+ 	if (ret)
+@@ -195,6 +237,34 @@
+ }
+ EXPORT_SYMBOL(ath12k_core_resume_early);
+ 
 +int ath12k_core_resume_power_up(struct ath12k_base *ab)
 +{
 +	long time_left;
@@ -60,10 +110,8 @@ no-op for a device that never finished init, which covers remove and shutdown.
 +	if (!ab->resume_power_up_pending)
 +		return 0;
 +
- 	reinit_completion(&ab->restart_completed);
- 	ret = ath12k_hif_power_up(ab);
--	if (ret)
--		ath12k_warn(ab, "failed to power up hif during resume: %d\n", ret);
++	reinit_completion(&ab->restart_completed);
++	ret = ath12k_hif_power_up(ab);
 +	if (ret) {
 +		ath12k_warn(ab, "failed to power up hif after resume: %d\n", ret);
 +		return ret;
@@ -71,22 +119,21 @@ no-op for a device that never finished init, which covers remove and shutdown.
 +
 +	/* Powered now: a timeout below must not stop the next suspend powering it down. */
 +	ab->resume_power_up_pending = false;
- 
--	return ret;
++
 +	time_left = wait_for_completion_timeout(&ab->restart_completed,
 +						ATH12K_RESET_TIMEOUT_HZ);
 +	if (time_left == 0) {
-+		ath12k_warn(ab, "timeout while waiting for restart complete after resume");
++		ath12k_warn(ab, "timeout while waiting for restart complete after resume\n");
 +		return -ETIMEDOUT;
 +	}
 +
 +	return 0;
- }
--EXPORT_SYMBOL(ath12k_core_resume_early);
- 
++}
++
  int ath12k_core_resume(struct ath12k_base *ab)
  {
-@@ -204,6 +244,9 @@
+ 	long time_left;
+@@ -204,6 +274,9 @@
  	if (ret <= 0)
  		return ret;
  
@@ -102,7 +149,7 @@ no-op for a device that never finished init, which covers remove and shutdown.
  	} fw;
  
  	struct completion restart_completed;
-+	/* resume left the device powered down; the next hw start powers it up */
++	/* suspended fully powered down; the next hw start powers it up */
 +	bool resume_power_up_pending;
  
  #ifdef CONFIG_ACPI
