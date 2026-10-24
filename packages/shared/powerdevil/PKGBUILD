@@ -1,9 +1,10 @@
-# powerdevil: Arch's build with a brightness floor for built-in panels; shadows the base copy
+# powerdevil: Arch's build with a brightness floor for built-in panels and a buzz on a power-key
+# long press; shadows the base copy
 # by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=powerdevil
 pkgver=6.8.1
-pkgrel=2
-pkgdesc="Manages the power consumption settings of a Plasma Shell (built-in panels kept lit at minimum brightness)"
+pkgrel=3
+pkgdesc="Manages the power consumption settings of a Plasma Shell (built-in panels kept lit at minimum brightness, long-press buzz)"
 arch=('aarch64')
 url="https://kde.org/plasma-desktop/"
 license=('LGPL-2.0-or-later')
@@ -13,17 +14,22 @@ depends=('ddcutil' 'glibc' 'plasma-activities' 'kauth' 'kcmutils' 'kconfig' 'kco
          'plasma-workspace' 'qcoro' 'qt6-base' 'qt6-declarative' 'solid' 'systemd-libs' 'wayland')
 # No kdoctools: the base does not carry it, and CMake treats it as optional (handbook only).
 makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols')
-optdepends=('kinfocenter: for the Energy Information KCM'
+optdepends=('feedbackd: a buzz when a power-key long press is acted on'
+            'kinfocenter: for the Energy Information KCM'
             'power-profiles-daemon: power profiles support'
             'tlp: alternative power profiles support')
 source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
-        '0001-kwinbrightness-keep-internal-panels-lit.patch')
+        '0001-kwinbrightness-keep-internal-panels-lit.patch'
+        '0002-buzz-when-a-power-key-long-press-is-acted-on.patch')
 sha256sums=('afcc785ebc9066cb2988ea9e2bdcd38fac994383e49b5cb2e64db3faa3603744'
+            'SKIP'
             'SKIP')
 
 prepare() {
   # brightness floor for internal panels; mechanism and drop condition in the patch header.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-kwinbrightness-keep-internal-panels-lit.patch"
+  # one feedbackd pulse when the long-press action runs; mechanism and drop condition in the header.
+  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-buzz-when-a-power-key-long-press-is-acted-on.patch"
 }
 
 build() {

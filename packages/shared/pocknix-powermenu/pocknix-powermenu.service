@@ -1,0 +1,23 @@
+[Unit]
+Description=Plasma's power menu (logout prompt), kept loaded
+# org.kde.LogoutPrompt is activated through this unit (see the D-Bus override), so this is the
+# only greeter that ever runs: a press while it reloads waits for it instead of starting a cold
+# copy. Plasma's own target: game mode never reaches it.
+PartOf=plasma-workspace.target
+After=plasma-workspace.target
+# Normal use is one restart per menu; a greeter that keeps dying stops after 20 in a minute.
+StartLimitIntervalSec=60
+StartLimitBurst=20
+
+[Service]
+Type=dbus
+BusName=org.kde.LogoutPrompt
+ExecStart=/usr/lib/ksmserver-logout-greeter
+# The greeter exits after each use; reload it at once for the next press.
+Restart=always
+RestartSec=100ms
+# A greeter that cannot claim the name (another copy holds it) is restarted rather than left idle.
+TimeoutStartSec=10s
+
+[Install]
+WantedBy=plasma-workspace.target

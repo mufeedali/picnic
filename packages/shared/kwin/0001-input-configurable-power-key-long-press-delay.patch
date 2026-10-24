@@ -1,0 +1,41 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] input: configurable power-key long-press delay
+
+A power-key press only counts as long (Key_PowerDown, which PowerDevil maps to the
+logout prompt by default) after a hard-coded 1000 ms. Android's default is 500 ms
+(config_longPressOnPowerDurationMs), and on a handheld the wait reads as lag.
+
+Read the delay from kwinrc [Input] PowerKeyLongPressDelay (ms, default 1000, clamped
+to 100-10000) at each press, so a reconfigure applies to the next press. The timer
+becomes precise: a coarse QTimer may fire up to 5% early or late, which is felt on a
+key held for a fixed time.
+
+Drop when upstream kwin makes the long-press delay configurable.
+---
+ src/input.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -1020,7 +1020,8 @@
+         : InputEventFilter(InputFilterOrder::GlobalShortcut)
+     {
+         m_powerDown.setSingleShot(true);
+-        m_powerDown.setInterval(1000);
++        // A coarse timer may fire up to 5% early or late; the press length is felt, keep it exact.
++        m_powerDown.setTimerType(Qt::PreciseTimer);
+     }
+ 
+     bool pointerButton(PointerButtonEvent *event) override
+@@ -1063,7 +1064,10 @@
+                     input()->shortcuts()->processKey(modifiers, Qt::Key_PowerDown, KeyboardKeyState::Pressed);
+                 };
+                 QObject::connect(&m_powerDown, &QTimer::timeout, input()->shortcuts(), passToShortcuts, Qt::SingleShotConnection);
+-                m_powerDown.start();
++                // How long a press must be to count as a long press, read per press so a
++                // reconfigure applies at once. Android's default is 500 ms.
++                const int delay = kwinApp()->config()->group(QStringLiteral("Input")).readEntry("PowerKeyLongPressDelay", 1000);
++                m_powerDown.start(qBound(100, delay, 10000));
+                 return true;
+             } else if (event->state == KeyboardKeyState::Released) {
+                 if (m_powerDown.isActive()) {

@@ -1,0 +1,42 @@
+# kwin: Arch's build with a configurable power-key long-press delay; shadows the base copy by
+# repo order, so it must be rebased whenever a base cut moves Plasma.
+pkgname=kwin
+pkgver=6.8.1
+pkgrel=2
+pkgdesc='An easy to use, but flexible, Wayland compositor (configurable power-key long press)'
+arch=('aarch64')
+url='https://kde.org/plasma-desktop/'
+license=('LGPL-2.0-or-later')
+depends=('aurorae' 'breeze' 'glibc' 'iio-sensor-proxy' 'plasma-activities' 'kauth' 'kcmutils'
+         'kcolorscheme' 'kconfig' 'kcoreaddons' 'kcrash' 'kdbusaddons' 'kdeclarative' 'kdecoration'
+         'kglobalaccel' 'kglobalacceld' 'kguiaddons' 'ki18n' 'kidletime' 'kirigami' 'kitemmodels'
+         'knewstuff' 'knighttime' 'knotifications' 'kpackage' 'kquickcharts' 'krunner'
+         'kscreenlocker' 'kservice' 'ksvg' 'kwayland' 'kwidgetsaddons' 'kwindowsystem' 'kxmlgui'
+         'lcms2' 'libcanberra' 'libdisplay-info' 'libdrm' 'libei' 'libepoxy' 'libevdev' 'libgcc'
+         'libinput' 'libpipewire' 'libqaccessibilityclient-qt6' 'libstdc++' 'libxcb' 'libxcvt'
+         'libxkbcommon' 'mesa' 'milou' 'pipewire-session-manager' 'libplasma' 'qt6-5compat'
+         'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-tools' 'systemd-libs' 'vulkan-icd-loader'
+         'wayland' 'xcb-util-keysyms' 'xcb-util-wm')
+# No kdoctools: the base does not carry it, and CMake treats it as optional (handbook only).
+makedepends=('extra-cmake-modules' 'krunner' 'plasma-wayland-protocols' 'python' 'vulkan-headers'
+             'wayland-protocols' 'xorg-xwayland')
+optdepends=('plasma-keyboard: virtual keyboard')
+groups=('plasma')
+source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
+        '0001-input-configurable-power-key-long-press-delay.patch')
+sha256sums=('f3d725f81061c1ba97fdef8aeb2101a5c5e03c77f11e9a2abaa1dfed4489d3b6'
+            'SKIP')
+
+prepare() {
+  # kwinrc [Input] PowerKeyLongPressDelay; mechanism and drop condition in the patch header.
+  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-input-configurable-power-key-long-press-delay.patch"
+}
+
+build() {
+  cmake -B build -S "${pkgname}-${pkgver}" -D KDE_INSTALL_LIBEXECDIR=lib -D BUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+}

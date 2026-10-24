@@ -2,26 +2,27 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-kde
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="pocknix KDE defaults shared by the Plasma desktop flavours"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 depends=('bash'
          'plasma-workspace'
-         'kwin'
+         'kwin>=6.8.1-2'     # pocknix's: reads the power-key long-press delay from kwinrc
          'glib2'             # gdbus for the live touchscreen pinning
-         'powerdevil'
+         'powerdevil>=6.8.1-3'  # pocknix's: buzzes when the long press is acted on
          'kscreen'           # kscreen-doctor drives the rotated-DSI transform
          'plasma-nm'
          'bluedevil'
-         'pocknix-powermenu')  # the power menu preloaded, plus the long-press buzz
+         'pocknix-powermenu')  # the power menu kept loaded
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
-conflicts=('pocknix-desktop<0.1.0-27')
+# kwinrc lived in pocknix-desktop-plasma up to -2.
+conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-3')
 source=('pocknix-desktop-rotate' 'pocknix-desktop-rotate.desktop'
         'pocknix-desktop-touchpin' 'pocknix-desktop-touchpin.desktop'
-        'ksplashrc' 'powerdevilrc' 'kscreenlockerrc' '50-kde-power-key.sh')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'ksplashrc' 'powerdevilrc' 'kscreenlockerrc' 'kwinrc' '50-kde-power-key.sh')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-desktop-rotate"   "${pkgdir}/usr/bin/pocknix-desktop-rotate"
@@ -33,6 +34,7 @@ package() {
   install -Dm644 "${srcdir}/ksplashrc"                "${pkgdir}/etc/xdg/ksplashrc"
   install -Dm644 "${srcdir}/powerdevilrc"             "${pkgdir}/etc/xdg/powerdevilrc"
   install -Dm644 "${srcdir}/kscreenlockerrc"          "${pkgdir}/etc/xdg/kscreenlockerrc"
+  install -Dm644 "${srcdir}/kwinrc"                   "${pkgdir}/etc/xdg/kwinrc"
   install -Dm755 "${srcdir}/50-kde-power-key.sh" \
     "${pkgdir}/usr/lib/pocknix/desktop.d/50-kde-power-key.sh"
 }

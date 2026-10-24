@@ -1,0 +1,103 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] Buzz when a power-key long press is acted on
+
+A long press opens the logout prompt with no feedback until the prompt draws,
+so the only sign the press registered arrives late. Android buzzes the moment
+the long press triggers.
+
+When KWin reports Key_PowerDown and a power-down action is configured, ask
+feedbackd's Haptic interface for one 40 ms pulse at 0.8 magnitude, then run
+the action. The call is fire-and-forget: without feedbackd or a motor nothing
+happens. Plasma Mobile's vibrations switch (plasmamobilerc [General]
+vibrationsEnabled) turns it off too; the key is absent outside Plasma Mobile,
+where it defaults to on.
+
+Drop when upstream powerdevil or kwin gives power-key long presses haptic
+feedback.
+---
+  daemon/actions/bundled/handlebuttonevents.cpp | 58 +++++++++++++++++++++++++++
+  1 file changed, 58 insertions(+)
+
+diff --git a/daemon/actions/bundled/handlebuttonevents.cpp b/daemon/actions/bundled/handlebuttonevents.cpp
+index 5d8a9e7..97e2b01 100644
+--- a/daemon/actions/bundled/handlebuttonevents.cpp
++++ b/daemon/actions/bundled/handlebuttonevents.cpp
+@@ -13,6 +13,13 @@
+ #include <powerdevilcore.h>
+ 
+ #include <QAction>
++#include <QDBusArgument>
++#include <QDBusConnection>
++#include <QDBusMessage>
++#include <QDBusMetaType>
++
++#include <KConfig>
++#include <KConfigGroup>
+ 
+ #include <KActionCollection>
+ #include <KIdleTime>
+@@ -31,6 +38,54 @@ using namespace std::chrono_literals;
+ 
+ static constexpr std::chrono::milliseconds s_minIdleTimeWithWakeups = 30s;
+ 
++namespace
++{
++// One step of a feedbackd Haptic.Vibrate pattern, D-Bus type (du): magnitude 0-1, milliseconds.
++struct VibraStep {
++    double magnitude;
++    uint durationMs;
++};
++
++QDBusArgument &operator<<(QDBusArgument &arg, const VibraStep &step)
++{
++    arg.beginStructure();
++    arg << step.magnitude << step.durationMs;
++    arg.endStructure();
++    return arg;
++}
++
++const QDBusArgument &operator>>(const QDBusArgument &arg, VibraStep &step)
++{
++    arg.beginStructure();
++    arg >> step.magnitude >> step.durationMs;
++    arg.endStructure();
++    return arg;
++}
++
++// Confirms a long press the moment it is acted on, as Android does. Plasma Mobile's vibrations
++// switch turns it off too; that key is absent outside Plasma Mobile, where it defaults to on.
++void buzzLongPress()
++{
++    const KConfig mobileConfig(u"plasmamobilerc"_s, KConfig::NoGlobals);
++    if (!KConfigGroup(&mobileConfig, u"General"_s).readEntry("vibrationsEnabled", true)) {
++        return;
++    }
++    static const bool registered = [] {
++        qDBusRegisterMetaType<VibraStep>();
++        qDBusRegisterMetaType<QList<VibraStep>>();
++        return true;
++    }();
++    Q_UNUSED(registered)
++    auto message = QDBusMessage::createMethodCall(u"org.sigxcpu.Feedback"_s,
++                                                  u"/org/sigxcpu/Feedback"_s,
++                                                  u"org.sigxcpu.Feedback.Haptic"_s,
++                                                  u"Vibrate"_s);
++    message << u"org.kde.powerdevil"_s << QVariant::fromValue(QList<VibraStep>{{0.8, 40}});
++    // No reply wanted: without feedbackd (or a motor) there is simply no buzz.
++    QDBusConnection::sessionBus().send(message);
++}
++} // namespace
++
+ namespace PowerDevil::BundledActions
+ {
+ HandleButtonEvents::HandleButtonEvents(QObject *parent)
+@@ -229,6 +284,9 @@ void HandleButtonEvents::powerOffButtonTriggered()
+ 
+ void HandleButtonEvents::powerDownButtonTriggered()
+ {
++    if (m_powerDownButtonAction != NoAction) {
++        buzzLongPress();
++    }
+     processAction(m_powerDownButtonAction);
+ }
+ 
