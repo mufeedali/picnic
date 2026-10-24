@@ -14,9 +14,10 @@ depends=('bash' 'bluez-qt' 'glibc' 'kauth' 'kcmutils' 'kconfig' 'kcoreaddons' 'k
          'modemmanager-qt' 'networkmanager-qt' 'plasma-keyboard' 'plasma-nano' 'plasma-nm'
          'plasma-pa' 'plasma-workspace' 'powerdevil' 'qcoro' 'qt6-5compat' 'qt6-base'
          'qt6-declarative' 'qt6-sensors' 'solid' 'systemd-libs' 'wayland')
-# Shadows the base's own build of this package: a base move must rebuild it, and the exact
-# lock makes the -Syu that would move the base under it stop instead of mixing versions.
-depends+=('pocknix-base-lock=20261023')
+# Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
+# any other base lock makes the -Syu that would move the base under it stop instead of mixing
+# versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
+conflicts+=('pocknix-base-lock<20261023' 'pocknix-base-lock>20261023')
 makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols' 'vulkan-headers')
 optdepends=('bluedevil: Bluetooth management'
             'kscreen: Screen management'
