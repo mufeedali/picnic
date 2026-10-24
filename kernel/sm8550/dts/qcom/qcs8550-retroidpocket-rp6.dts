@@ -627,6 +627,15 @@
 };
 
 /*
+ * The WCN7850 link trains at Gen 2 (5 GT/s) on this board, and a port that also advertises
+ * faster speeds makes the host wait a further 100 ms after training (PCIe r6.0 sec 6.6.1) on every
+ * link-up, system resume included. Capped here, the link runs as before without that wait.
+ */
+&pcie0 {
+	max-link-speed = <2>;
+};
+
+/*
  * ath12k starts the firmware's 11d scan (learning the country from beacons) alongside the first
  * host scan after each resume, and stops it ~160 ms later when that scan's interface goes away,
  * so it never completes (the chip stays on world rules) and it shares the scan engine with
