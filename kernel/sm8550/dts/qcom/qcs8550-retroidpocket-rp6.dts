@@ -625,3 +625,16 @@
 		qcom,wf-auto-res-disable;
 	};
 };
+
+/*
+ * ath12k starts the firmware's 11d scan (learning the country from beacons) alongside the first
+ * host scan after each resume, and stops it ~160 ms later when that scan's interface goes away,
+ * so it never completes (the chip stays on world rules) and it shares the scan engine with
+ * iwd's quick reconnect scan: on some wakes that scan came back after 72 ms with nothing, and
+ * the passive full-band fallback took ~10 s to reconnect.
+ */
+&pcieport0 {
+	wifi@0 {
+		qcom,skip-11d-scan-offload;
+	};
+};
