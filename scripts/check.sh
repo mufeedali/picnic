@@ -125,6 +125,22 @@ if printf '%s\n' "${_out}" | grep -q '^stray: replaces=old<1 has no row'; then
 else note "shared replaces/conflicts self-test" "a shared replaces= with no allow row went unflagged"; fail=1; fi
 rm -rf "${_t}"
 
+# A shared package that shadows a base build pins the base it was built against by conflicting
+# with every other pocknix-base-lock. A pin left behind when POCKNIX_BASE_SNAPSHOT moves would
+# make the published package uninstallable next to the new lock, so the two must agree.
+_bad=""
+for _f in "${POCKNIX_ROOT}"/packages/shared/*/PKGBUILD; do
+  for _e in $(pkg_relations "${_f}"); do
+    case "${_e}" in
+      'conflicts=pocknix-base-lock<'*|'conflicts=pocknix-base-lock>'*)
+        [ "${_e#conflicts=pocknix-base-lock?}" = "${POCKNIX_BASE_SNAPSHOT}" ] ||
+          _bad="${_bad}${_bad:+;}$(basename "$(dirname "${_f}")"): ${_e} (base is ${POCKNIX_BASE_SNAPSHOT:-unpinned})" ;;
+    esac
+  done
+done
+if [ -z "${_bad}" ]; then note "base-lock pins" "ok"
+else note "base-lock pins" "${_bad}"; fail=1; fi
+
 # --- scripts executable ----------------------------------------------------
 for s in sync.sh bootstrap.sh build-image.sh build-kernel.sh build-packages.sh \
          build-sd-image.sh stage-repo.sh stage-check.sh publish-repo.sh install.sh check.sh check-docs.sh render-bsp.sh; do

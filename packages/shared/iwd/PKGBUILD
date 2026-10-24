@@ -2,7 +2,7 @@
 # shadows the base copy by repo order, so it must be rebased whenever the base moves iwd.
 pkgname=iwd
 pkgver=3.12
-pkgrel=4
+pkgrel=5
 pkgdesc='Internet Wireless Daemon (an empty quick scan is retried once)'
 arch=('aarch64')
 url='https://git.kernel.org/cgit/network/wireless/iwd.git/'
@@ -11,7 +11,7 @@ depends=('glibc' 'readline' 'libreadline.so' 'ell' 'libgcc')
 # Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
 # any other base lock makes the -Syu that would move the base under it stop instead of mixing
 # versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
-conflicts+=('pocknix-base-lock<20261023' 'pocknix-base-lock>20261023')
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 # No python-docutils: the base does not carry it, and it only renders the man pages.
 makedepends=('dbus' 'systemd')
 optdepends=('qrencode: for displaying QR code after DPP is started')

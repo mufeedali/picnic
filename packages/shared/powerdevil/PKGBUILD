@@ -3,7 +3,7 @@
 # by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=powerdevil
 pkgver=6.8.1
-pkgrel=4
+pkgrel=5
 pkgdesc="Manages the power consumption settings of a Plasma Shell (built-in panels kept lit at minimum brightness, long-press buzz)"
 arch=('aarch64')
 url="https://kde.org/plasma-desktop/"
@@ -15,7 +15,7 @@ depends=('ddcutil' 'glibc' 'plasma-activities' 'kauth' 'kcmutils' 'kconfig' 'kco
 # Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
 # any other base lock makes the -Syu that would move the base under it stop instead of mixing
 # versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
-conflicts+=('pocknix-base-lock<20261023' 'pocknix-base-lock>20261023')
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 # No kdoctools: the base does not carry it, and CMake treats it as optional (handbook only).
 makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols')
 optdepends=('feedbackd: a buzz when a power-key long press is acted on'

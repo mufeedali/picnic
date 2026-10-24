@@ -2,7 +2,7 @@
 # the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=3
+pkgrel=4
 pkgdesc='Plasma shell for mobile devices (action drawer landscape mode)'
 arch=('aarch64')
 url='https://plasma-mobile.org/'
@@ -17,7 +17,7 @@ depends=('bash' 'bluez-qt' 'glibc' 'kauth' 'kcmutils' 'kconfig' 'kcoreaddons' 'k
 # Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
 # any other base lock makes the -Syu that would move the base under it stop instead of mixing
 # versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
-conflicts+=('pocknix-base-lock<20261023' 'pocknix-base-lock>20261023')
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols' 'vulkan-headers')
 optdepends=('bluedevil: Bluetooth management'
             'kscreen: Screen management'
