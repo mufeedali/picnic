@@ -8,7 +8,8 @@ arch=('aarch64')
 url='https://git.kernel.org/cgit/network/wireless/iwd.git/'
 license=('LGPL-2.1-or-later')
 depends=('glibc' 'readline' 'libreadline.so' 'ell' 'libgcc')
-makedepends=('python-docutils' 'dbus' 'systemd')
+# No python-docutils: the base does not carry it, and it only renders the man pages.
+makedepends=('dbus' 'systemd')
 optdepends=('qrencode: for displaying QR code after DPP is started')
 source=("https://www.kernel.org/pub/linux/network/wireless/iwd-${pkgver}.tar.xz"
         '0001-use-network-group-for-unprivileged-access.diff'
@@ -52,7 +53,8 @@ build() {
     --enable-wired \
     --enable-ofono \
     --enable-hwsim \
-    --disable-tools
+    --disable-tools \
+    --disable-manual-pages
   make
 }
 
