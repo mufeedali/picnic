@@ -24,7 +24,7 @@ sha256sums=('d89a5e45c7180170e19be828f9e944a768c593758094fc57a358d0e7c4cb1a49'
             'c160d0c3c7c0219ceff7cf107f8c24c33163c92cee3fc2573c26b1515bd05f22'
             '42dba8b8f2b0d39036df71f4b1887db5915e25ca3575e841d3f5352dfb0d514a'
             'SKIP')
-# https://lore.kernel.org/iwd/20240122104541.74f1a697@workstation64.local/T/#u
+# As Arch: LTO breaks the build.
 options=('!lto')
 
 prepare() {
