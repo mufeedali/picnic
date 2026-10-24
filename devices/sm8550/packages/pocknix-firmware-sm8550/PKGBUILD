@@ -4,7 +4,7 @@
 # there, so linux-firmware updates never revert the ath12k board file that wifi needs.
 pkgname=pocknix-firmware-sm8550
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="SM8550 family vendor firmware (wifi, ADSP/CDSP, audio, VPU), immune to linux-firmware updates"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -100,6 +100,18 @@ sha256sums=(
   '177560c224c73d040836b17082348036430ecf59e8a32d7736ce2b80b2634f97'
 )
 
+# The RP6's own ADSP image and its board config (adsp_dtb.mbn), extracted from a Pocket 6 vendor
+# image by armada; the Odin 2 pair the RP6 ran before carries another board's charger and Type-C
+# setup. Its .jsn files and speaker calibration are byte-identical to the Odin 2 ones above, and
+# the in-kernel PD mapper needs no .jsn beside the image.
+_armada=53786e4ac907611448099927b3464cd7235f9547   # armada-os/armada, system_files/
+_armada_files=(adsp.mbn adsp_dtb.mbn)
+for _f in "${_armada_files[@]}"; do
+  source+=("${_armada:0:8}_rp6_${_f}::https://raw.githubusercontent.com/armada-os/armada/${_armada}/system_files/usr/lib/firmware/qcom/sm8550/retroidpocket/rp6/${_f}")
+done
+sha256sums+=('c7c53436f34748908f9d89103a38364604960f179d813a716fde57457aa44de3'
+             '303b30802e9c918cf102e0e0859545d063a1551c0a8af9c3de056672e88c02f8')
+
 # The RP6 card's AudioReach topology (its DTS names the card SM8550-RetroidPocket-I2S). Only
 # the m4 source is published, so it is built here; the result is checked against the pinned
 # hash so a moved source or toolchain cannot ship a different graph unnoticed.
@@ -122,6 +134,10 @@ package() {
     "${pkgdir}/usr/lib/firmware/updates/qcom/sm8550/SM8550-RetroidPocket-I2S-tplg.bin"
   for _f in "${_extrafw_files[@]}"; do
     install -Dm644 "${srcdir}/${_extrafw:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
+  done
+  for _f in "${_armada_files[@]}"; do
+    install -Dm644 "${srcdir}/${_armada:0:8}_rp6_${_f}" \
+      "${pkgdir}/usr/lib/firmware/updates/qcom/sm8550/retroidpocket/rp6/${_f}"
   done
   # a git symlink upstream: a raw fetch returns its 18-byte target path, not the topology
   ln -s AYN-Odin2-tplg.bin "${pkgdir}/usr/lib/firmware/updates/qcom/sm8550/AYN-Thor-tplg.bin"
