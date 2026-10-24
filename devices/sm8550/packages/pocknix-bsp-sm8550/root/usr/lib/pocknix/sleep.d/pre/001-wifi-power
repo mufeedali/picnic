@@ -1,0 +1,15 @@
+#!/bin/sh
+# Power iwd's Wi-Fi devices off for the sleep, so mac80211 has no started hw to restart in
+# resume and ath12k (kernel patch 1099) leaves the chip down: its ~0.7 s firmware boot then
+# runs when the post hook powers them back on, after resume, instead of holding up resume and
+# the display. Records which were on, so a device the user turned off stays off.
+s=/run/pocknix/wifi-powered
+mkdir -p /run/pocknix
+: > "$s"
+for p in $(busctl --system tree net.connman.iwd --list 2>/dev/null); do
+  busctl --system get-property net.connman.iwd "$p" net.connman.iwd.Device Powered 2>/dev/null \
+    | grep -q true || continue
+  busctl --system set-property net.connman.iwd "$p" net.connman.iwd.Device Powered b false \
+    2>/dev/null && echo "$p" >> "$s"
+done
+exit 0
