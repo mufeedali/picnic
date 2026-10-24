@@ -118,8 +118,20 @@ fixup_trace_events() {
     | xargs -0 -r sed -i -E 's/__assign_str\(([^,()]+),[^()]*\)/__assign_str(\1)/g'
 }
 
+# The signed wireless regulatory database, for CONFIG_EXTRA_FIRMWARE (see configure()).
+stage_regdb() {
+  local tb="${CACHE_DIR}/wireless-regdb-${REGDB_VERSION}.tar.xz" dir="${KBUILD}/extra-firmware"
+  mkdir -p "${CACHE_DIR}"
+  [ -f "${tb}" ] || { log "downloading wireless-regdb ${REGDB_VERSION}"; curl -fL --retry 3 -o "${tb}" "${REGDB_URL}"; }
+  echo "${REGDB_SHA256}  ${tb}" | sha256sum -c - >/dev/null || die "wireless-regdb sha256 mismatch"
+  rm -rf "${dir}"; mkdir -p "${dir}"
+  tar -xJf "${tb}" -C "${dir}" --strip-components=1 \
+    "wireless-regdb-${REGDB_VERSION}/regulatory.db" "wireless-regdb-${REGDB_VERSION}/regulatory.db.p7s"
+}
+
 configure() {
   log "configuring kernel (.config from linux.aarch64.conf; no embedded initramfs)"
+  stage_regdb
   sed -e "s|@DEVICENAME@|${DEVICE_HOSTNAME}|g" \
       -e "s|^CONFIG_DEFAULT_HOSTNAME=.*|CONFIG_DEFAULT_HOSTNAME=\"${DEVICE_HOSTNAME}\"|" \
       -e 's|@INITRAMFS_SOURCE@||g' \
@@ -170,7 +182,13 @@ configure() {
   #  - PM_DEBUG + PM_SLEEP_DEBUG: /sys/power/pm_wakeup_irq (which irq woke us) and
   #    /sys/power/pm_test (staged suspend entry that auto-resumes per stage) for
   #    suspend triage on a device with no serial console.
+  #  - EXTRA_FIRMWARE regulatory.db + .p7s: cfg80211 is built in and reads the database once,
+  #    before the root holds /usr/lib/firmware, so without these every boot logged "failed to
+  #    load regulatory.db" and ran on the world domain: country requests (iw reg set) did
+  #    nothing. Built into the Image, it is there at that first read.
   "${KSRC}/scripts/config" --file "${KSRC}/.config" \
+    --set-str EXTRA_FIRMWARE "regulatory.db regulatory.db.p7s" \
+    --set-str EXTRA_FIRMWARE_DIR "${KBUILD}/extra-firmware" \
     --module QCOM_Q6V5_PAS \
     --enable PM_DEBUG \
     --enable PM_SLEEP_DEBUG \
@@ -231,6 +249,9 @@ configure() {
     grep -q "^CONFIG_${sym}=y" "${KSRC}/.config" \
       || die "kernel config: CONFIG_${sym} did not resolve to =y (scx_lavd would not run — check the dependency olddefconfig dropped it for)"
   done
+
+  grep -q '^CONFIG_EXTRA_FIRMWARE="regulatory.db regulatory.db.p7s"' "${KSRC}/.config" \
+    || die "kernel config: CONFIG_EXTRA_FIRMWARE lost the regulatory database (needs FW_LOADER=y)"
 
   # btrfs must be BUILT-IN: there is no initramfs, so =m means the kernel cannot
   # mount its own root on snapshot-capable (btrfs) images.

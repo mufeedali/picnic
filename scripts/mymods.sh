@@ -52,9 +52,10 @@ packages() { changed_dirs | while read -r d; do describe "${d}"; done; }
 
 cmd_list() { packages | awk '{print $1, $2}'; }
 
-# What `make kernel` reads, as committed: the SoC and common kernel trees and the build script.
+# What `make kernel` reads, as committed: the SoC and common kernel trees, the build script and
+# the global pins (the regulatory database the Image embeds).
 # Empty when any of it has uncommitted changes, so a dirty tree always rebuilds.
-KERNEL_INPUTS=("kernel/${SOC}" kernel/common scripts/build-kernel.sh scripts/lib.sh)
+KERNEL_INPUTS=("kernel/${SOC}" kernel/common scripts/build-kernel.sh scripts/lib.sh config/pocknix.conf)
 kernel_stamp() {
   [ -z "$(git -C "${POCKNIX_ROOT}" status --porcelain -- "${KERNEL_INPUTS[@]}")" ] || return 0
   local p
