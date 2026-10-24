@@ -111,6 +111,14 @@ setup_chroot() {
   printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > "${BROOT}/etc/sudoers.d/builder"
   chmod 0440 "${BROOT}/etc/sudoers.d/builder"
 
+  # makepkg builds Makefile-generated (CMake) packages one file at a time unless MAKEFLAGS asks for
+  # more, and each job here is a compiler under qemu-user. One job per core, but no more than one
+  # per 2 GB of RAM: a C++ translation unit under emulation (kwin) can take over 1 GB.
+  local jobs mem_jobs
+  jobs="$(nproc)"; mem_jobs=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 2097152 ))
+  [ "${mem_jobs}" -ge 1 ] && [ "${mem_jobs}" -lt "${jobs}" ] && jobs="${mem_jobs}"
+  sed -i -E "s/^#?MAKEFLAGS=.*/MAKEFLAGS=\"-j${jobs}\"/" "${BROOT}/etc/makepkg.conf"
+
   # Local [pocknix] repo so a package can depend on another locally-built one. Points at
   # the bind-mounted /localrepo. SigLevel Never, same reason as build-image.sh's
   # append_local_repo: a signed localrepo db makes Optional TrustAll die on the unknown
