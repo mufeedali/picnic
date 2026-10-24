@@ -95,7 +95,7 @@ index 5d8a9e7..97e2b01 100644
  
  void HandleButtonEvents::powerDownButtonTriggered()
  {
-+    if (m_powerDownButtonAction != NoAction) {
++    if (m_powerDownButtonAction != PowerDevil::PowerButtonAction::NoAction) {
 +        buzzLongPress();
 +    }
      processAction(m_powerDownButtonAction);
