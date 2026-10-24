@@ -8,7 +8,8 @@ arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 # The firmware reaches the fleet through this edge: -Syu never installs a new name alone.
-depends=('pocknix-bsp-common' 'pocknix-firmware-sm8550')
+depends=('pocknix-bsp-common'
+         'pocknix-firmware-sm8550>=0.1.0-7')  # the RP6 DT (kernel 7.2.10-12) loads its retroidpocket/rp6 ADSP pair
 # One BSP per device (wrong-device guard); replaces= migrates the retired per-device BSPs.
 provides=('pocknix-bsp')
 conflicts=('pocknix-bsp')
