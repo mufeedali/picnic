@@ -74,9 +74,71 @@ fan_trips() {
 # A mode's curve as the seven thresholds of levels 1-7, lowest first.
 level_temps() { curve_temps "$1" | awk '{ for (i = 7; i >= 1; i--) printf "%s ", $i }'; }
 
+KTRIPS="$(fan_trips)"
+
+# One fan trip per zone means the kernel only holds a fail-safe (full fan near the throttle
+# point, in case this daemon dies) and this drives the curve, the way Retroid's Android does: a
+# zone's sensor swings 30-50 degC within a second of a load burst, which no trip hysteresis rides
+# out, while the mean of every CPU (or GPU) zone tracks the chip's heat.
+if [ -n "${KTRIPS}" ] && ! printf '%s\n' "${KTRIPS}" | awk '{ n[$1]++ } END { for (z in n) if (n[z] > 1) exit 0; exit 1 }'; then
+  echo "pocknix-fancontrol: kernel holds $(printf '%s\n' "${KTRIPS}" | wc -l) fail-safe trips, driving the curve"
+  CPU_SENSORS=""; GPU_SENSORS=""
+  for s in ${SENSORS}; do
+    case "$(cat "${s%temp}type")" in cpu*) CPU_SENSORS="${CPU_SENSORS} ${s}" ;; *) GPU_SENSORS="${GPU_SENSORS} ${s}" ;; esac
+  done
+  # The fail-safe zones with their trip and release temps; this applies the same rule so it never
+  # lowers the fan under a trip the kernel has raised it for.
+  SAFE="$(printf '%s\n' "${KTRIPS}" | while read -r z t _; do
+    echo "${z}temp $(cat "${z}trip_point_${t}_temp") $(( $(cat "${z}trip_point_${t}_temp") - $(cat "${z}trip_point_${t}_hyst") ))"
+  done)"
+  # Curves are "<millidegC>:<pwm>" points, interpolated; the floor keeps the fan turning, so a
+  # light load never starts and stops it. quiet tracks Android's default (45% at 65 degC, 70% at
+  # 85) but reaches full at 90 instead of 105, where the big cores are well into hardware limiting.
+  points() {
+    case "$1" in
+      performance) echo "42000:51 52000:77 62000:119 70000:179 77000:230 82000:255" ;;
+      moderate)    echo "46000:51 56000:64 66000:102 74000:153 81000:204 86000:255" ;;
+      *)           echo "50000:51 60000:64 70000:102 78000:153 85000:204 90000:255" ;;  # quiet (default)
+    esac
+  }
+  # Stopped (an upgrade restarts it), the fan holds a middling speed rather than whatever the
+  # last tick left; the kernel's trips still take it to full if the chip gets hot meanwhile.
+  trap 'echo 128 > "${FAN_PWM}" 2>/dev/null; exit 0' INT TERM
+  SMOOTH=""; LAST=""; FAILSAFE=0
+  while :; do
+    MODE="$(effective_mode)"
+    # The hotter of the two means, in millidegC.
+    TEMP="$(cat ${CPU_SENSORS:-/dev/null} | awk '{ s += $1; n++ } END { printf "%d\n", n ? s / n : 0 }';
+            cat ${GPU_SENSORS:-/dev/null} | awk '{ s += $1; n++ } END { printf "%d\n", n ? s / n : 0 }')"
+    TEMP="$(echo ${TEMP} | awk '{ print ($1 > $2) ? $1 : $2 }')"
+    # Rises are taken at half per tick, falls at an eighth (~16 s): a 2 s burst lifts the fan a
+    # step, and the gaps between bursts don't drop it again.
+    if [ -z "${SMOOTH}" ]; then SMOOTH="${TEMP}"
+    elif [ "${TEMP}" -gt "${SMOOTH}" ]; then SMOOTH=$(( SMOOTH + (TEMP - SMOOTH) / 2 ))
+    else SMOOTH=$(( SMOOTH - (SMOOTH - TEMP) / 8 )); fi
+    TARGET="$(echo "${SMOOTH} $(points "${MODE}")" | awk '{
+      t = $1; split($2, p, ":"); if (t <= p[1]) { print p[2]; exit }
+      for (i = 3; i <= NF; i++) {
+        split($(i - 1), a, ":"); split($i, b, ":")
+        if (t < b[1]) { printf "%d\n", a[2] + (b[2] - a[2]) * (t - a[1]) / (b[1] - a[1]); exit }
+      }
+      split($NF, p, ":"); print p[2] }')"
+    # Fail-safe: full while any fail-safe zone is past its trip, until all are below release.
+    FAILSAFE="$(printf '%s\n' "${SAFE}" | { hot=0; cool=1; while read -r s trip rel; do
+      v="$(cat "${s}")"; [ "${v}" -ge "${trip}" ] && hot=1; [ "${v}" -ge "${rel}" ] && cool=0; done
+      if [ "${hot}" = 1 ]; then echo 1; elif [ "${cool}" = 1 ]; then echo 0; else echo "${FAILSAFE}"; fi; })"
+    [ "${FAILSAFE}" = 1 ] && TARGET=255
+    # Up at once, down by at most 8 a tick (full to the floor in about a minute).
+    if [ -n "${LAST}" ] && [ "${TARGET}" -lt $(( LAST - 8 )) ]; then TARGET=$(( LAST - 8 )); fi
+    LAST="${TARGET}"
+    # Compared against the fan, not the last write: a released fail-safe trip drops it to off.
+    [ "$(cat "${FAN_PWM}" 2>/dev/null)" = "${TARGET}" ] || echo "${TARGET}" > "${FAN_PWM}" 2>/dev/null
+    sleep 2
+  done
+fi
+
 # The kernel keeps the fan cooling if this exits, so nothing to restore; writing pwm1_enable 0
 # here would hard-stop the fan under the kernel's feet.
-KTRIPS="$(fan_trips)"
 if [ -n "${KTRIPS}" ]; then
   echo "pocknix-fancontrol: kernel drives the fan, setting $(printf '%s\n' "${KTRIPS}" | wc -l) trip temperatures per mode"
   # Not a mode name: an unset mode file reads empty and must still apply quiet on the first tick.

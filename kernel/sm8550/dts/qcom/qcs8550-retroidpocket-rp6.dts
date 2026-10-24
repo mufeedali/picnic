@@ -431,194 +431,150 @@
 };
 
 /*
- * The kernel drives the fan from these zones, so it keeps cooling with userspace stopped or
- * stuck. Each trip raises the fan one cooling level; the cluster zones span all seven, the GPU
- * zones the top three. The levels are pocknix-fancontrol's PWM steps, and it moves the trip
- * temperatures per fan mode; the dtsi temperatures are the boot default until it runs.
- *
- * The kernel has no smoothing, so hysteresis does it: a level holds until its zone is 10, 15, 20
- * then 25 degC below the trip that raised it, which puts every quiet-mode release near 50 degC.
- * A core sensor swings 30 degC within a second of a load burst, and at 5 degC a bursty load (a
- * download unpacking, a UI scroll) cycled the fan every few seconds. The big-core zone (cpu7-top)
- * is left off: it alone spikes 36 degC in a 2 s burst, and its cluster zone covers that core.
+ * pocknix-fancontrol drives the fan from the mean of every CPU (and GPU) zone, as Retroid's
+ * Android does; a single zone's sensor swings 30-50 degC within a second of a load burst, which
+ * no trip hysteresis rides out. The kernel keeps one trip per cluster and GPU zone that takes the
+ * fan to full at 90 degC, so it still cools with userspace stopped or stuck; one fan trip per
+ * zone is what tells pocknix-fancontrol to drive the curve itself. The big-core zone (cpu7-top)
+ * stays unmapped: it alone spikes 36 degC in a 2 s burst, and its cluster zone covers that core.
  */
 &pwm_fan {
 	cooling-levels = <0 51 77 102 119 153 204 255>;
 };
 
-&cpuss0_fan0 { type = "active"; hysteresis = <10000>; };
-&cpuss0_fan1 { type = "active"; hysteresis = <15000>; };
-&cpuss0_fan2 { type = "active"; hysteresis = <20000>; };
-&cpuss0_fan3 { type = "active"; hysteresis = <25000>; };
-&cpuss0_fan4 { type = "active"; hysteresis = <25000>; };
-&cpuss0_fan5 { type = "active"; hysteresis = <25000>; };
-&cpuss0_fan6 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &cpuss0_fan0;
+/delete-node/ &cpuss0_fan1;
+/delete-node/ &cpuss0_fan2;
+/delete-node/ &cpuss0_fan3;
+/delete-node/ &cpuss0_fan4;
+/delete-node/ &cpuss0_fan5;
+&cpuss0_fan6 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/cpuss0-thermal} {
 	cooling-maps {
-		map0 { trip = <&cpuss0_fan0>; cooling-device = <&pwm_fan 0 1>; };
-		map1 { trip = <&cpuss0_fan1>; cooling-device = <&pwm_fan 1 2>; };
-		map2 { trip = <&cpuss0_fan2>; cooling-device = <&pwm_fan 2 3>; };
-		map3 { trip = <&cpuss0_fan3>; cooling-device = <&pwm_fan 3 4>; };
-		map4 { trip = <&cpuss0_fan4>; cooling-device = <&pwm_fan 4 5>; };
-		map5 { trip = <&cpuss0_fan5>; cooling-device = <&pwm_fan 5 6>; };
-		map6 { trip = <&cpuss0_fan6>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&cpuss0_fan6>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&cpuss1_fan0 { type = "active"; hysteresis = <10000>; };
-&cpuss1_fan1 { type = "active"; hysteresis = <15000>; };
-&cpuss1_fan2 { type = "active"; hysteresis = <20000>; };
-&cpuss1_fan3 { type = "active"; hysteresis = <25000>; };
-&cpuss1_fan4 { type = "active"; hysteresis = <25000>; };
-&cpuss1_fan5 { type = "active"; hysteresis = <25000>; };
-&cpuss1_fan6 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &cpuss1_fan0;
+/delete-node/ &cpuss1_fan1;
+/delete-node/ &cpuss1_fan2;
+/delete-node/ &cpuss1_fan3;
+/delete-node/ &cpuss1_fan4;
+/delete-node/ &cpuss1_fan5;
+&cpuss1_fan6 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/cpuss1-thermal} {
 	cooling-maps {
-		map0 { trip = <&cpuss1_fan0>; cooling-device = <&pwm_fan 0 1>; };
-		map1 { trip = <&cpuss1_fan1>; cooling-device = <&pwm_fan 1 2>; };
-		map2 { trip = <&cpuss1_fan2>; cooling-device = <&pwm_fan 2 3>; };
-		map3 { trip = <&cpuss1_fan3>; cooling-device = <&pwm_fan 3 4>; };
-		map4 { trip = <&cpuss1_fan4>; cooling-device = <&pwm_fan 4 5>; };
-		map5 { trip = <&cpuss1_fan5>; cooling-device = <&pwm_fan 5 6>; };
-		map6 { trip = <&cpuss1_fan6>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&cpuss1_fan6>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&cpuss2_fan0 { type = "active"; hysteresis = <10000>; };
-&cpuss2_fan1 { type = "active"; hysteresis = <15000>; };
-&cpuss2_fan2 { type = "active"; hysteresis = <20000>; };
-&cpuss2_fan3 { type = "active"; hysteresis = <25000>; };
-&cpuss2_fan4 { type = "active"; hysteresis = <25000>; };
-&cpuss2_fan5 { type = "active"; hysteresis = <25000>; };
-&cpuss2_fan6 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &cpuss2_fan0;
+/delete-node/ &cpuss2_fan1;
+/delete-node/ &cpuss2_fan2;
+/delete-node/ &cpuss2_fan3;
+/delete-node/ &cpuss2_fan4;
+/delete-node/ &cpuss2_fan5;
+&cpuss2_fan6 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/cpuss2-thermal} {
 	cooling-maps {
-		map0 { trip = <&cpuss2_fan0>; cooling-device = <&pwm_fan 0 1>; };
-		map1 { trip = <&cpuss2_fan1>; cooling-device = <&pwm_fan 1 2>; };
-		map2 { trip = <&cpuss2_fan2>; cooling-device = <&pwm_fan 2 3>; };
-		map3 { trip = <&cpuss2_fan3>; cooling-device = <&pwm_fan 3 4>; };
-		map4 { trip = <&cpuss2_fan4>; cooling-device = <&pwm_fan 4 5>; };
-		map5 { trip = <&cpuss2_fan5>; cooling-device = <&pwm_fan 5 6>; };
-		map6 { trip = <&cpuss2_fan6>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&cpuss2_fan6>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&cpuss3_fan0 { type = "active"; hysteresis = <10000>; };
-&cpuss3_fan1 { type = "active"; hysteresis = <15000>; };
-&cpuss3_fan2 { type = "active"; hysteresis = <20000>; };
-&cpuss3_fan3 { type = "active"; hysteresis = <25000>; };
-&cpuss3_fan4 { type = "active"; hysteresis = <25000>; };
-&cpuss3_fan5 { type = "active"; hysteresis = <25000>; };
-&cpuss3_fan6 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &cpuss3_fan0;
+/delete-node/ &cpuss3_fan1;
+/delete-node/ &cpuss3_fan2;
+/delete-node/ &cpuss3_fan3;
+/delete-node/ &cpuss3_fan4;
+/delete-node/ &cpuss3_fan5;
+&cpuss3_fan6 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/cpuss3-thermal} {
 	cooling-maps {
-		map0 { trip = <&cpuss3_fan0>; cooling-device = <&pwm_fan 0 1>; };
-		map1 { trip = <&cpuss3_fan1>; cooling-device = <&pwm_fan 1 2>; };
-		map2 { trip = <&cpuss3_fan2>; cooling-device = <&pwm_fan 2 3>; };
-		map3 { trip = <&cpuss3_fan3>; cooling-device = <&pwm_fan 3 4>; };
-		map4 { trip = <&cpuss3_fan4>; cooling-device = <&pwm_fan 4 5>; };
-		map5 { trip = <&cpuss3_fan5>; cooling-device = <&pwm_fan 5 6>; };
-		map6 { trip = <&cpuss3_fan6>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&cpuss3_fan6>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss0_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss0_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss0_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss0_fan0;
+/delete-node/ &gpuss0_fan1;
+&gpuss0_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-0-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss0_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss0_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss0_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss0_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss1_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss1_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss1_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss1_fan0;
+/delete-node/ &gpuss1_fan1;
+&gpuss1_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-1-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss1_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss1_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss1_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss1_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss2_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss2_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss2_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss2_fan0;
+/delete-node/ &gpuss2_fan1;
+&gpuss2_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-2-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss2_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss2_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss2_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss2_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss3_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss3_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss3_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss3_fan0;
+/delete-node/ &gpuss3_fan1;
+&gpuss3_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-3-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss3_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss3_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss3_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss3_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss4_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss4_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss4_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss4_fan0;
+/delete-node/ &gpuss4_fan1;
+&gpuss4_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-4-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss4_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss4_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss4_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss4_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss5_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss5_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss5_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss5_fan0;
+/delete-node/ &gpuss5_fan1;
+&gpuss5_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-5-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss5_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss5_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss5_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss5_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss6_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss6_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss6_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss6_fan0;
+/delete-node/ &gpuss6_fan1;
+&gpuss6_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-6-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss6_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss6_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss6_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss6_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
-&gpuss7_fan0 { type = "active"; hysteresis = <25000>; };
-&gpuss7_fan1 { type = "active"; hysteresis = <25000>; };
-&gpuss7_fan2 { type = "active"; hysteresis = <25000>; };
+/delete-node/ &gpuss7_fan0;
+/delete-node/ &gpuss7_fan1;
+&gpuss7_fan2 { temperature = <90000>; hysteresis = <10000>; type = "active"; };
 
 &{/thermal-zones/gpuss-7-thermal} {
 	cooling-maps {
-		map0 { trip = <&gpuss7_fan0>; cooling-device = <&pwm_fan 4 5>; };
-		map1 { trip = <&gpuss7_fan1>; cooling-device = <&pwm_fan 5 6>; };
-		map2 { trip = <&gpuss7_fan2>; cooling-device = <&pwm_fan 6 7>; };
+		map0 { trip = <&gpuss7_fan2>; cooling-device = <&pwm_fan 7 7>; };
 	};
 };
 
