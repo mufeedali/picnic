@@ -1,0 +1,34 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] actiondrawer: let the drawer reach landscape mode
+
+ActionDrawer.mode picks Portrait or Landscape from the drawer's size, naming the values as
+MobileShell.ActionDrawer.Portrait and MobileShell.ActionDrawer.Landscape. Inside
+ActionDrawer.qml itself MobileShell.ActionDrawer is undefined, so the Landscape branch throws
+("Cannot read property 'Landscape' of undefined") on every evaluation and mode keeps its
+default, Portrait. The Portrait branch is only taken on screens taller than wide, so phones
+never see it; on a landscape screen the drawer stays in its portrait layout for good: the
+minimized quick-settings row it shows there is built for a narrow screen and comes up as blank
+tiles that do nothing.
+
+Use the enum's values, which the comment names. With this the drawer switches to its
+landscape layout (notifications beside the full quick-settings grid) and the minimized row's
+"of undefined" errors go away.
+
+Drop when upstream resolves the enum inside the file (or stops naming it through the module).
+---
+ components/mobileshell/qml/actiondrawer/ActionDrawer.qml | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+--- a/components/mobileshell/qml/actiondrawer/ActionDrawer.qml
++++ b/components/mobileshell/qml/actiondrawer/ActionDrawer.qml
+@@ -98,7 +98,9 @@
+     /**
+      * The mode of the action drawer (portrait or landscape).
+      */
+-    property int mode: (height > width && width <= largePortraitThreshold) ? MobileShell.ActionDrawer.Portrait : MobileShell.ActionDrawer.Landscape
++    // The values of the Mode enum below: inside this file MobileShell.ActionDrawer is undefined, so
++    // naming the enum through it throws and leaves mode at its default, Portrait.
++    property int mode: (height > width && width <= largePortraitThreshold) ? 0 /* Portrait */ : 1 /* Landscape */
+ 
+     /**
+      * At some point, even if the screen is technically portrait, if we have a ton of width it'd be best to just show the landscape mode.

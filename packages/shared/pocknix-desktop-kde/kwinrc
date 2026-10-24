@@ -5,6 +5,11 @@
 # default, KWin's own is 1000.
 PowerKeyLongPressDelay=500
 
+[Plugins]
+# KWin's logout effect fades the power menu in over 400 ms on top of the menu's own 200 ms fade;
+# together they hold it near-invisible for the first ~200 ms after the long-press buzz.
+logoutEnabled=false
+
 [ScreenEdges]
 # Edge swipes (Plasma Mobile's task switcher) also over fullscreen apps such as ES-DE.
 RemainActiveOnFullscreen=true
