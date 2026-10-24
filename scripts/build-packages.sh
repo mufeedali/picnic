@@ -213,16 +213,22 @@ build_one() {
   # earlier this run) — only here, when actually building; skipped packages must not
   # each pay a network DB refresh.
   chroot "${BROOT}" pacman -Sy --noconfirm >/dev/null 2>&1 || true
-  # Build tools go in as root here: -d (below) skips makedepends, and -s installs them through
-  # the chroot's sudo, which fails under qemu-user when binfmt lacks the C (credentials) flag.
-  local mdeps
-  mdeps="$(chroot "${BROOT}" runuser -u builder -- \
-             bash -lc "cd /build/${name} && LC_ALL=C ${env} makepkg --printsrcinfo" 2>/dev/null \
-           | sed -n 's/^\tmakedepends = \([^<>=]*\).*/\1/p' | sort -u | paste -sd' ')"
-  if [ -n "${mdeps}" ]; then
+  # -s or -d: see the makepkg call below.
+  local mkflags="-s"
+  case "${pkgdir}" in */devices/*/packages/*) mkflags="-d" ;; esac
+  [ -f "${pkgdir}/nodeps" ] && mkflags="-d"
+  # Build deps go in as root here, which is what -s would do through the chroot's sudo; that sudo
+  # fails under qemu-user when binfmt lacks the C (credentials) flag. -d builds still get their
+  # makedepends, just not the runtime closure.
+  local deps kinds='makedepends'
+  [ "${mkflags}" = "-s" ] && kinds='makedepends|depends'
+  deps="$(chroot "${BROOT}" runuser -u builder -- \
+            bash -lc "cd /build/${name} && LC_ALL=C ${env} makepkg --printsrcinfo" 2>/dev/null \
+          | sed -En "s/^\t(${kinds}) = ([^<>=]*).*/\\2/p" | sort -u | paste -sd' ')"
+  if [ -n "${deps}" ]; then
     # shellcheck disable=SC2086 # one word per package
-    chroot "${BROOT}" pacman -S --needed --noconfirm --asdeps ${mdeps} >/dev/null \
-      || warn "${name}: could not install makedepends (${mdeps})"
+    chroot "${BROOT}" pacman -S --needed --noconfirm --asdeps ${deps} >/dev/null \
+      || warn "${name}: could not install build deps (${deps})"
   fi
   # The kernel package is THIN: it doesn't compile the kernel (no makepkg/toolchain in the
   # chroot for that), it just packages `make kernel`'s output. Stage ${KERNEL_BUILD_DIR}/out
@@ -268,9 +274,6 @@ build_one() {
   # Per-SoC tuning (devices/<soc>/tuning.conf via lib.sh) rides the makepkg environment
   # (pkg_env): the tuned PKGBUILDs read POCKNIX_TUNE_CFLAGS, falling back to their sm8550
   # strings when unset (e.g. standalone makepkg).
-  local mkflags="-s"
-  case "${pkgdir}" in */devices/*/packages/*) mkflags="-d" ;; esac
-  [ -f "${pkgdir}/nodeps" ] && mkflags="-d"
   if ! chroot "${BROOT}" runuser -u builder -- \
       bash -lc "cd /build/${name} && LC_ALL=C SRCDEST=/build/srccache ${env} makepkg ${mkflags} -f --noconfirm --nocheck --skippgpcheck"; then
     warn "makepkg failed for ${name} — keeping any previous build in ${repo_dir##*/}"
