@@ -2,7 +2,7 @@
 # repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=kwin
 pkgver=6.8.1
-pkgrel=2
+pkgrel=3
 pkgdesc='An easy to use, but flexible, Wayland compositor (configurable power-key long press)'
 arch=('aarch64')
 url='https://kde.org/plasma-desktop/'
@@ -17,6 +17,9 @@ depends=('aurorae' 'breeze' 'glibc' 'iio-sensor-proxy' 'plasma-activities' 'kaut
          'libxkbcommon' 'mesa' 'milou' 'pipewire-session-manager' 'libplasma' 'qt6-5compat'
          'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-tools' 'systemd-libs' 'vulkan-icd-loader'
          'wayland' 'xcb-util-keysyms' 'xcb-util-wm')
+# Shadows the base's own build of this package: a base move must rebuild it, and the exact
+# lock makes the -Syu that would move the base under it stop instead of mixing versions.
+depends+=('pocknix-base-lock=20261023')
 # No kdoctools: the base does not carry it, and CMake treats it as optional (handbook only).
 makedepends=('extra-cmake-modules' 'krunner' 'plasma-wayland-protocols' 'python' 'vulkan-headers'
              'wayland-protocols' 'xorg-xwayland')

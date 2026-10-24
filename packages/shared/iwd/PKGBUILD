@@ -8,6 +8,9 @@ arch=('aarch64')
 url='https://git.kernel.org/cgit/network/wireless/iwd.git/'
 license=('LGPL-2.1-or-later')
 depends=('glibc' 'readline' 'libreadline.so' 'ell' 'libgcc')
+# Shadows the base's own build of this package: a base move must rebuild it, and the exact
+# lock makes the -Syu that would move the base under it stop instead of mixing versions.
+depends+=('pocknix-base-lock=20261023')
 # No python-docutils: the base does not carry it, and it only renders the man pages.
 makedepends=('dbus' 'systemd')
 optdepends=('qrencode: for displaying QR code after DPP is started')
