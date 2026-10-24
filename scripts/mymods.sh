@@ -61,11 +61,19 @@ kernel_stamp() {
   for p in "${KERNEL_INPUTS[@]}"; do git -C "${POCKNIX_ROOT}" rev-parse "HEAD:${p}"; done | paste -sd' '
 }
 
+# Whether "<name> <version> <repo>" is already built at exactly that version. Every change here is
+# a commit with a version bump, so a match is the same build (MYMODS_FORCE=1 rebuilds anyway).
+built() { [ -n "$(find "$3" -maxdepth 1 -name "$1-$2-*.pkg.tar.*" ! -name '*.sig' -print -quit)" ]; }
+
 cmd_build() {
-  local names stamp stampfile="${KERNEL_BUILD_DIR}/out/mymods-stamp"
-  names="$(packages | awk '{print $1}' | paste -sd' ')"
-  [ -n "${names}" ] || die "nothing differs from ${BASE}"
-  if packages | awk '{print $1}' | grep -qx "${KERNEL_PKG}"; then
+  local names stamp stampfile="${KERNEL_BUILD_DIR}/out/mymods-stamp" name ver repo
+  [ -n "$(packages)" ] || die "nothing differs from ${BASE}"
+  names="$(packages | while read -r name ver repo; do
+             if [ "${MYMODS_FORCE:-0}" = 1 ] || ! built "${name}" "${ver}" "${repo}"; then echo "${name}"
+             else ok "${name} ${ver}: already built" >&2; fi
+           done | paste -sd' ')"
+  [ -n "${names}" ] || { ok "everything is already built"; return 0; }
+  if grep -qx "${KERNEL_PKG}" <<<"${names// /$'\n'}"; then
     stamp="$(kernel_stamp)"
     # out/ is wiped at the start of every kernel build, so a stamp there means that build finished.
     if [ -n "${stamp}" ] && [ "$(cat "${stampfile}" 2>/dev/null)" = "${stamp}" ]; then
