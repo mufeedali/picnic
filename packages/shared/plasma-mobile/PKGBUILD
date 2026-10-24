@@ -2,7 +2,7 @@
 # the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=2
+pkgrel=3
 pkgdesc='Plasma shell for mobile devices (action drawer landscape mode)'
 arch=('aarch64')
 url='https://plasma-mobile.org/'

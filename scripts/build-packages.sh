@@ -122,7 +122,9 @@ setup_chroot() {
   # Under qemu-user, CMake's find_package intermittently skips config dirs that exist (a leaked
   # malloc errno trips kwsys's directory reader; scripts/qemu-readdir-errno.c has the mechanism).
   # makepkg.conf preloads that shim into every build step: it only changes errno at the end of a
-  # directory, so it is harmless to the rest. Native builds need none of it.
+  # directory, so it is harmless to the rest. Native builds need none of it. It is appended to
+  # LD_PRELOAD, never assigned: makepkg sources makepkg.conf again inside fakeroot, and replacing
+  # fakeroot's libfakeroot there packaged every file as the builder user.
   local shim_src=/usr/local/src/pocknix/qemu-readdir-errno.c shim=/usr/local/lib/pocknix-qemu-readdir-errno.so
   sed -i '/^# pocknix: qemu readdir shim/,+1d' "${BROOT}/etc/makepkg.conf"
   if [ "$(uname -m)" = "aarch64" ]; then
@@ -134,8 +136,8 @@ setup_chroot() {
       chroot "${BROOT}" gcc -shared -fPIC -O2 -o "${shim}" "${shim_src}" -ldl \
         || die "could not build the qemu readdir shim for CMake in the build chroot"
     fi
-    printf '# pocknix: qemu readdir shim, see %s\nexport LD_PRELOAD=%s\n' "${shim_src}" "${shim}" \
-      >> "${BROOT}/etc/makepkg.conf"
+    printf '# pocknix: qemu readdir shim, see %s\ncase ":${LD_PRELOAD}:" in *:%s:*) ;; *) export LD_PRELOAD="${LD_PRELOAD:+${LD_PRELOAD}:}%s" ;; esac\n' \
+      "${shim_src}" "${shim}" "${shim}" >> "${BROOT}/etc/makepkg.conf"
   fi
 
   # Local [pocknix] repo so a package can depend on another locally-built one. Points at
@@ -322,6 +324,16 @@ build_one() {
     warn "no .pkg.tar.* produced for ${name} — keeping any previous build"
     return 1
   fi
+  # fakeroot packages every file as root; anything else means it was bypassed, and installing
+  # the package would hand system files to whichever device user shares the builder's uid.
+  local owners
+  for p in "${built_pkgs[@]}"; do
+    owners="$(bsdtar -tvf "${p}" | awk '$3 != "root" || $4 != "root"' | head -3)"
+    if [ -n "${owners}" ]; then
+      warn "${p##*/} has files not owned by root:root — keeping any previous build:"$'\n'"${owners}"
+      return 1
+    fi
+  done
   # ONLY NOW touch the repo. Removing the previous version(s) and publishing the new one happens
   # AFTER a confirmed successful build, so a failed/transient rebuild never wipes a known-good
   # package (build-to-temp-then-swap). The rm also clears stale dupes that would otherwise break
