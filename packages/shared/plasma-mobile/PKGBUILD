@@ -2,8 +2,8 @@
 # the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=5
-pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil)'
+pkgrel=6
+pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil, battery icon plugged in on AC)'
 arch=('aarch64')
 url='https://plasma-mobile.org/'
 license=('GPL-3.0-or-later')
@@ -24,8 +24,10 @@ optdepends=('bluedevil: Bluetooth management'
             'plasma-settings: System settings')
 source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
         '0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch'
-        '0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch')
+        '0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch'
+        '0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch')
 sha256sums=('9b3faf56b9c1c3f1a03f4a8172855c330f1474858d994f456da635edb11d5eeb'
+            'SKIP'
             'SKIP'
             'SKIP')
 
@@ -34,6 +36,8 @@ prepare() {
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch"
   # The brightness slider stayed hidden when powerdevil registered after the shell started.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch"
+  # The status bar battery icon looked unplugged on the charger once the battery was full.
+  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch"
 }
 
 build() {

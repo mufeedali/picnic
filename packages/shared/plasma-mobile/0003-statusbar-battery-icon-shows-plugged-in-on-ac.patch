@@ -1,0 +1,25 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] statusbar: battery icon shows plugged in on AC
+
+The status bar's battery icon is drawn plugged in only while the battery
+reports Charging. On the charger with the battery full (or held at a charge
+limit) it reports FullyCharged/NotCharging, so the icon shows a plain battery
+as if unplugged, unlike desktop Plasma's battery icon. BatteryInfo already
+exposes the AC adapter state from the same battery model; use it, keeping the
+Charging check for any moment the adapter state lags.
+
+Drop when upstream draws the status bar icon from the AC state.
+---
+--- a/components/mobileshell/qml/statusbar/indicators/BatteryIndicator.qml
++++ b/components/mobileshell/qml/statusbar/indicators/BatteryIndicator.qml
+@@ -60,7 +60,9 @@
+ 
+                 hasBattery: PluggedIn
+                 percent: Percent
+-                pluggedIn: ChargeState === BatteryControlModel.Charging
++                // On AC, not only while charging: a battery that is full or held at a
++                // charge limit on the charger reports FullyCharged/NotCharging.
++                pluggedIn: MobileShell.BatteryInfo.pluggedIn || ChargeState === BatteryControlModel.Charging
+             }
+ 
+             PlasmaComponents.Label {
