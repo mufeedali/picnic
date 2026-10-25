@@ -1,0 +1,25 @@
+# hexagonrpcd — serves the ADSP's file requests, so its sensors process can run (SSC sensors).
+pkgname=hexagonrpcd
+pkgver=0.5.0
+pkgrel=1
+pkgdesc="FastRPC reverse tunnel: serves firmware files to Qualcomm DSPs (SSC sensors)"
+arch=('aarch64')
+url="https://github.com/linux-msm/hexagonrpc"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'json-c')
+makedepends=('meson' 'ninja' 'git')
+source=("git+https://github.com/linux-msm/hexagonrpc.git#tag=v${pkgver}"
+        'hexagonrpcd.sysusers' '70-hexagonrpcd.rules')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+  meson setup build hexagonrpc --prefix=/usr --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  install -Dm755 build/tools/sscregistrygen "${pkgdir}/usr/bin/sscregistrygen"
+  install -Dm644 hexagonrpcd.sysusers "${pkgdir}/usr/lib/sysusers.d/hexagonrpcd.conf"
+  install -Dm644 70-hexagonrpcd.rules "${pkgdir}/usr/lib/udev/rules.d/70-hexagonrpcd.rules"
+}
