@@ -1,9 +1,6 @@
 # scripts/config arguments applied over kernel/sm8550/config/linux.aarch64.conf before olddefconfig
 # (build-kernel.sh configure()). One or more arguments per line; # starts a comment.
 
-# Room for pm_print_times output across a sleep (005-resume-timing).
---set-val LOG_BUF_SHIFT 19
-
 # Suspend hang diagnostics. EXPERT only to reach DPM_WATCHDOG.
 --enable EXPERT
 --enable PSTORE_RAM --enable PSTORE_CONSOLE
