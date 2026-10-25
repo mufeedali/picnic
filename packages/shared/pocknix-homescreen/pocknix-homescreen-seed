@@ -96,6 +96,8 @@ def main():
     # Plasma Mobile ships the containment user-immutable: nothing can be dragged or foldered.
     conf.set(group, "immutability", "0")
     conf.set(folio, "showFavoritesAppLabels", "true")
+    # Portrait columns: the dock is one grid cell per app, so fewer columns clip its ends.
+    conf.set(folio, "homeScreenColumns", str(len(DOCK)))
 
     tmp = CONF + ".new"
     with open(tmp, "w", encoding="utf-8") as handle:
