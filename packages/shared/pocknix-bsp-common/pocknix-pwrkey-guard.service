@@ -1,6 +1,7 @@
 [Unit]
-Description=pocknix: power key cancels a suspend under way; backlights held across sleep
+Description=pocknix: power key cancels a suspend under way
 After=systemd-logind.service
+ConditionPathExistsGlob=/sys/bus/platform/drivers/pm8941-pwrkey/*/suspend_guard
 
 [Service]
 ExecStart=/usr/lib/pocknix/pocknix-pwrkey-guard
