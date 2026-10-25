@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=35
+pkgrel=36
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy and suspend guard, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -36,6 +36,7 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'org.pocknix.Perf.service' 'org.pocknix.Perf.conf' 'power-profiles.conf'
         '60-pocknix-sdl-xb360.conf' 'pocknix-sdl-xb360.sh'
         'pocknix-rt-ladder' 'pocknix-rt-ladder.service' 'rtkit-limits.conf'
+        'pocknix-bootlog-sync.service'
         '60-pocknix-deck.conf'
         'pocknix-cmdline-sync' '91-pocknix-cmdline.hook' 'cores.sh'
         'pocknix-boot-deploy' 'pocknix-build-bootimg' 'pocknix-update-boot' '90-linux-pocknix.hook')
@@ -44,7 +45,7 @@ sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -135,6 +136,9 @@ package() {
   install -Dm755 "${srcdir}/pocknix-rt-ladder" "${pkgdir}/usr/lib/pocknix/pocknix-rt-ladder"
   install -Dm644 "${srcdir}/pocknix-rt-ladder.service" "${pkgdir}/usr/lib/systemd/system/pocknix-rt-ladder.service"
   ln -sf "../pocknix-rt-ladder.service" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-rt-ladder.service"
+  install -Dm644 "${srcdir}/pocknix-bootlog-sync.service" "${pkgdir}/usr/lib/systemd/system/pocknix-bootlog-sync.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/sysinit.target.wants"
+  ln -sf "../pocknix-bootlog-sync.service" "${pkgdir}/usr/lib/systemd/system/sysinit.target.wants/pocknix-bootlog-sync.service"
   ln -sf "../pocknix-pwrkey-guard.service" \
     "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-pwrkey-guard.service"
   install -Dm644 "${srcdir}/rtkit-limits.conf" \
