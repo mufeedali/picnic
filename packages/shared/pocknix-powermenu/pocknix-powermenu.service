@@ -1,8 +1,6 @@
 [Unit]
 Description=Plasma's power menu (logout prompt), kept loaded
-# org.kde.LogoutPrompt is activated through this unit (see the D-Bus override), so this is the
-# only greeter that ever runs: a press while it reloads waits for it instead of starting a cold
-# copy. Plasma's own target: game mode never reaches it.
+# The only greeter that runs (see the D-Bus override); Plasma only.
 PartOf=plasma-workspace.target
 After=plasma-workspace.target
 # Normal use is one restart per menu; a greeter that keeps dying stops after 20 in a minute.

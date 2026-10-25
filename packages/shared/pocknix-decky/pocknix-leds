@@ -7,14 +7,11 @@
   pocknix-leds brightness 0-255     brightness of both sticks
   pocknix-leds apply                re-apply the saved settings (boot)
 
-Every command prints the resulting settings. Uses Pocknix Control's own LED code, so the
-settings are the ones its game-mode panel shows (/etc/pocknix/led.json). Changing them needs
-root: 57-pocknix-leds.rules lets wheel run this through pkexec.
+Prints the resulting settings. Shares /etc/pocknix/led.json with Pocknix Control.
 """
 import json
 import sys
 
-# The QAM plugin's module, imported in place: one implementation for both sessions.
 sys.path.insert(0, "/usr/share/decky-plugins/PocknixControl/py_modules")
 from pocknix_control import led  # noqa: E402
 

@@ -33,7 +33,6 @@ package() {
   install -Dm644 "${srcdir}/98-pocknix-panel-touchfix.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/98-pocknix-panel-touchfix.hook"
 
-  # Plasma Mobile adds a quick setting it finds in neither of its lists to the enabled ones.
   local qs="${pkgdir}/usr/share/plasma/quicksettings/org.pocknix.quicksetting.stickleds"
   install -Dm644 "${startdir}/stickleds-quicksetting/metadata.json" "${qs}/metadata.json"
   install -Dm644 "${startdir}/stickleds-quicksetting/contents/ui/main.qml" "${qs}/contents/ui/main.qml"

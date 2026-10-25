@@ -1,12 +1,9 @@
 #!/bin/sh
-# Per-device PM timings for this sleep only: pm_print_times logs two lines per device per PM
-# phase, too many to leave on. The post hook reads the resume half back and turns both off.
+# Per-device PM timings for this sleep only; the post hook turns them off.
 for k in pm_print_times pm_debug_messages; do
   [ -w "/sys/power/${k}" ] && echo 1 > "/sys/power/${k}" 2>/dev/null
 done
-# Wi-Fi reconnect time is only meaningful if Wi-Fi is switched on. Not its connection state:
-# NetworkManager has already gone to sleep on PrepareForSleep, and 001-wifi-power (bsp-sm8550)
-# has powered the radio down, so it never reads connected here.
+# Time Wi-Fi only if it is switched on (it is already disconnected by now).
 mkdir -p /run/pocknix
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then
   : > /run/pocknix/resume-timing-wifi

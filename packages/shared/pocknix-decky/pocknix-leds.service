@@ -1,6 +1,5 @@
 [Unit]
 Description=pocknix: stick LEDs from the saved settings
-# Pocknix Control re-applies them when Decky loads, which is game mode only.
 ConditionPathExists=/etc/pocknix/led.json
 
 [Service]

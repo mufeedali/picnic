@@ -115,20 +115,14 @@ setup_chroot() {
   printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > "${BROOT}/etc/sudoers.d/builder"
   chmod 0440 "${BROOT}/etc/sudoers.d/builder"
 
-  # makepkg builds Makefile-generated (CMake) packages one file at a time unless MAKEFLAGS asks for
-  # more, and each job here is a compiler under qemu-user. One job per core, but no more than one
-  # per 2 GB of RAM: a C++ translation unit under emulation (kwin) can take over 1 GB.
+  # One job per core, capped at one per 2 GB: an emulated C++ unit (kwin) can take over 1 GB.
   local jobs mem_jobs
   jobs="$(nproc)"; mem_jobs=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 2097152 ))
   [ "${mem_jobs}" -ge 1 ] && [ "${mem_jobs}" -lt "${jobs}" ] && jobs="${mem_jobs}"
   sed -i -E "s/^#?MAKEFLAGS=.*/MAKEFLAGS=\"-j${jobs}\"/" "${BROOT}/etc/makepkg.conf"
 
-  # Under qemu-user, CMake's find_package intermittently skips config dirs that exist (a leaked
-  # malloc errno trips kwsys's directory reader; scripts/qemu-readdir-errno.c has the mechanism).
-  # makepkg.conf preloads that shim into every build step: it only changes errno at the end of a
-  # directory, so it is harmless to the rest. Native builds need none of it. It is appended to
-  # LD_PRELOAD, never assigned: makepkg sources makepkg.conf again inside fakeroot, and replacing
-  # fakeroot's libfakeroot there packaged every file as the builder user.
+  # The qemu-readdir-errno.c shim for CMake under qemu-user. Appended to LD_PRELOAD, not assigned,
+  # so fakeroot's library survives makepkg re-sourcing makepkg.conf.
   local shim_src=/usr/local/src/pocknix/qemu-readdir-errno.c shim=/usr/local/lib/pocknix-qemu-readdir-errno.so
   sed -i '/^# pocknix: qemu readdir shim/,+1d' "${BROOT}/etc/makepkg.conf"
   if [ "$(uname -m)" = "aarch64" ]; then
@@ -269,9 +263,7 @@ build_one() {
   local mkflags="-s"
   case "${pkgdir}" in */devices/*/packages/*) mkflags="-d" ;; esac
   [ -f "${pkgdir}/nodeps" ] && mkflags="-d"
-  # Build deps go in as root here, which is what -s would do through the chroot's sudo; that sudo
-  # fails under qemu-user when binfmt lacks the C (credentials) flag. -d builds still get their
-  # makedepends, just not the runtime closure.
+  # Installed as root: -s's sudo fails under qemu-user without binfmt's C flag.
   local deps kinds='makedepends'
   [ "${mkflags}" = "-s" ] && kinds='makedepends|depends'
   deps="$(chroot "${BROOT}" runuser -u builder -- \
@@ -351,8 +343,7 @@ build_one() {
     warn "no .pkg.tar.* produced for ${name} — keeping any previous build"
     return 1
   fi
-  # fakeroot packages every file as root; anything else means it was bypassed, and installing
-  # the package would hand system files to whichever device user shares the builder's uid.
+  # Files not owned by root mean fakeroot was bypassed.
   local owners
   for p in "${built_pkgs[@]}"; do
     owners="$(bsdtar -tvf "${p}" | awk '$3 != "root" || $4 != "root"' | head -3)"

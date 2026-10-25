@@ -8,9 +8,7 @@ arch=('aarch64')
 url='https://git.kernel.org/cgit/network/wireless/iwd.git/'
 license=('LGPL-2.1-or-later')
 depends=('glibc' 'readline' 'libreadline.so' 'ell' 'libgcc')
-# Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
-# any other base lock makes the -Syu that would move the base under it stop instead of mixing
-# versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
+# Shadows the base's build: a base move must rebuild it, so -Syu stops on any other base lock.
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 # No python-docutils: the base does not carry it, and it only renders the man pages.
 makedepends=('dbus' 'systemd')

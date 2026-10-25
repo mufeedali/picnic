@@ -31,7 +31,6 @@ package() {
   # Decky's self-updater restarts plugin_loader.service; the symlink aliases it to ours.
   ln -s pocknix-decky-loader.service "${pkgdir}/usr/lib/systemd/system/plugin_loader.service"
 
-  # The stick LEDs outside Decky (Plasma tile, Pocknix Tools, boot), through the plugin's own module.
   install -Dm755 "${srcdir}/pocknix-leds" "${pkgdir}/usr/bin/pocknix-leds"
   install -Dm644 "${srcdir}/57-pocknix-leds.rules" "${pkgdir}/usr/share/polkit-1/rules.d/57-pocknix-leds.rules"
   install -Dm644 "${srcdir}/pocknix-leds.service" "${pkgdir}/usr/lib/systemd/system/pocknix-leds.service"

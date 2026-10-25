@@ -1,6 +1,4 @@
-# Shadows plasma-workspace's activation file (this directory is searched first, see
-# 50-pocknix-session-overrides.conf): activation goes through pocknix-powermenu.service, which
-# keeps the greeter loaded, instead of starting a second, cold copy.
+# Activate the kept-loaded pocknix-powermenu.service instead of a cold copy.
 [D-BUS Service]
 Name=org.kde.LogoutPrompt
 Exec=/usr/lib/ksmserver-logout-greeter

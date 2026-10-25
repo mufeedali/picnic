@@ -29,7 +29,7 @@ the device has no resource. A region with reg is handled as before.
  	struct resource *res;
  	u32 value;
  	int ret;
-@@ -655,14 +657,24 @@
+@@ -655,14 +657,20 @@
  	dev_dbg(&pdev->dev, "using Device Tree\n");
  
  	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
@@ -41,11 +41,7 @@ the device has no resource. A region with reg is handled as before.
 +		pdata->mem_size = resource_size(res);
 +		pdata->mem_address = res->start;
 +	} else {
-+		/*
-+		 * A dynamically allocated region (size + alloc-ranges, no reg) has
-+		 * no resource on its device; the reserved-memory core recorded
-+		 * where it placed it.
-+		 */
++		/* A dynamically allocated region has no resource. */
 +		rmem = of_reserved_mem_lookup(of_node);
 +		if (!rmem) {
 +			dev_err(&pdev->dev,

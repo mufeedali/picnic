@@ -17,19 +17,18 @@ Drop when upstream watches the right name.
 ---
 --- a/components/screenbrightnessplugin/screenbrightnessutil.cpp
 +++ b/components/screenbrightnessplugin/screenbrightnessutil.cpp
-@@ -27,8 +27,9 @@
+@@ -27,8 +27,8 @@
      fetchBrightness();
      fetchMaxBrightness();
  
 -    // watch for brightness interface
 -    m_brightnessInterfaceWatcher = new QDBusServiceWatcher(QStringLiteral("org.kde.Solid.PowerManagement.Actions.BrightnessControl"),
-+    // watch for the service providing the brightness interface: powerdevil can register after
-+    // the shell has started, and the fetches above then fail
++    // powerdevil can register after the shell starts
 +    m_brightnessInterfaceWatcher = new QDBusServiceWatcher(QStringLiteral("org.kde.Solid.PowerManagement"),
                                                             QDBusConnection::sessionBus(),
                                                             QDBusServiceWatcher::WatchForOwnerChange,
                                                             this);
-@@ -36,11 +37,14 @@
+@@ -36,11 +36,14 @@
      connect(m_brightnessInterfaceWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() -> void {
          fetchBrightness();
          fetchMaxBrightness();
@@ -46,7 +45,7 @@ Drop when upstream watches the right name.
      });
  }
  
-@@ -61,7 +65,7 @@
+@@ -61,7 +64,7 @@
  
  bool ScreenBrightnessUtil::brightnessAvailable() const
  {
@@ -55,7 +54,7 @@ Drop when upstream watches the right name.
  }
  
  void ScreenBrightnessUtil::fetchBrightness()
-@@ -91,8 +95,12 @@
+@@ -91,8 +94,12 @@
          if (reply.isError()) {
              qWarning() << "Getting max brightness failed:" << reply.error().name() << reply.error().message();
          } else if (m_maxBrightness != reply.value()) {

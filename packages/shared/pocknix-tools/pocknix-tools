@@ -299,8 +299,7 @@ do_mode() {
   esac
 }
 
-# The stick LED rings through pocknix-leds (pocknix-decky): "<on|off> <#rrggbb> <0-255>", or "-"
-# when it is missing or the device has none.
+# "<on|off> <#rrggbb> <0-255>" from pocknix-leds, or "-" without stick LEDs.
 leds_state() {
   command -v pocknix-leds >/dev/null 2>&1 || { echo -; return; }
   pocknix-leds status 2>/dev/null | python3 -I -c '
@@ -330,7 +329,6 @@ do_leds() {
         [ "${state}" = on ] || leds_run on ;;
       brightness)
         items=(); for p in 5 10 25 50 75 100; do items+=("${p}" "${p}%"); done
-        # open on the preset nearest the current level
         p="$(printf '5\n10\n25\n50\n75\n100\n' | awk -v c="${pct}" '
           { d = $1 - c; if (d < 0) d = -d; if (NR == 1 || d < best) { best = d; v = $1 } } END { print v }')"
         pick="$(kdialog --title "$TITLE" --default "${p}" --menu "Stick LED brightness" "${items[@]}")" || continue
@@ -355,7 +353,6 @@ do_status() {
   kdialog --title "$TITLE" --msgbox "<html>${status}<pre>${list}</pre></html>" || true
 }
 
-# Straight to one page (the Plasma Mobile Stick LEDs tile's long press opens --leds).
 case "${1:-}" in
   --leds) do_leds; exit 0 ;;
 esac

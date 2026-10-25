@@ -5,7 +5,6 @@ import QtQuick
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.mobileshell.quicksettingsplugin as QS
 
-// The stick LED rings through pocknix-leds (pocknix-decky), the settings Pocknix Control keeps.
 QS.QuickSetting {
     id: root
 
@@ -15,14 +14,12 @@ QS.QuickSetting {
     settingsCommand: "pocknix-tools --leds"
     enabled: false
 
-    // Shown until pocknix-leds says there are no rings: a status that never answers (the shell
-    // rebuilds the quick settings, destroying a tile mid-call) must not hide it for the session.
+    // Shown until pocknix-leds reports no rings: a lost status call must not hide it.
     available: true
     property bool statusKnown: false
     property int serial: 0
 
-    // Sources are shared by command string, so each run gets its own: a rebuilt tile must not
-    // wait on a run its destroyed predecessor started.
+    // Sources are shared by command string: give each run its own.
     function run(command) {
         serial += 1;
         runner.connectSource(command + " # " + serial);
@@ -47,7 +44,6 @@ QS.QuickSetting {
             } catch (e) {
                 return;
             }
-            // pocknix-leds prints availability; the settings file alone does not have it
             if (state.available !== undefined) {
                 root.available = state.available;
                 root.statusKnown = true;
@@ -56,8 +52,7 @@ QS.QuickSetting {
         }
     }
 
-    // Changes made in Pocknix Tools or game mode: reading the file needs neither python nor root.
-    // Until a status has answered, ask pocknix-leds instead.
+    // Picks up changes made elsewhere; cat is cheaper than pocknix-leds once availability is known.
     Timer {
         interval: 15000
         repeat: true

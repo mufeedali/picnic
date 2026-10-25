@@ -1,16 +1,10 @@
 # scripts/config arguments applied over kernel/sm8550/config/linux.aarch64.conf before olddefconfig
 # (build-kernel.sh configure()). One or more arguments per line; # starts a comment.
 
-# 512 KiB printk buffer: with /sys/power/pm_print_times on (the resume-timing sleep hook turns
-# it on for the sleep window only), one s2idle cycle logs two lines per device per PM phase,
-# which overflows the 128 KiB default before journald thaws and drains it.
+# Room for pm_print_times output across a sleep (005-resume-timing).
 --set-val LOG_BUF_SHIFT 19
 
-# Suspend hang diagnostics. A driver stuck in a suspend/resume callback panics after 30 s
-# (with a stack trace at 10 s) instead of hanging silently, a panic reboots after 10 s instead
-# of never, and ramoops (the RP6 DT's ramoops_region; patch 1102) keeps the panic and the
-# console log for the next boot in /sys/fs/pstore. Built in: nothing loads the module, and it
-# must be up before the first suspend. DPM_WATCHDOG is only visible with EXPERT.
+# Suspend hang diagnostics. EXPERT only to reach DPM_WATCHDOG.
 --enable EXPERT
 --enable PSTORE_RAM --enable PSTORE_CONSOLE
 --enable DPM_WATCHDOG --set-val DPM_WATCHDOG_TIMEOUT 30 --set-val DPM_WATCHDOG_WARNING_TIMEOUT 10

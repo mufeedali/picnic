@@ -1,4 +1,2 @@
-# feedbackd only drives input devices tagged FEEDBACKD_TYPE=vibra, and its own rules know the
-# motor by name; the SM8550 PMIC haptics are not among them. uaccess before 73-seat-late lets the
-# session's feedbackd open the node. Game rumble does not go through this node.
+# Let feedbackd drive the PMIC haptics (not in its own rules).
 SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT}=="1", SUBSYSTEMS=="input", ATTRS{name}=="qcom-hv-haptics", TAG+="uaccess", ENV{FEEDBACKD_TYPE}="vibra"

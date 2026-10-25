@@ -19,23 +19,17 @@ and removal if it is. With every LED off a resume no longer touches it.
 ---
 --- a/drivers/leds/leds-htr3212.c
 +++ b/drivers/leds/leds-htr3212.c
-@@ -41,6 +41,15 @@
+@@ -41,6 +41,9 @@
  	struct regulator *vdd;
  	struct regmap *regmap;
  	struct mutex lock;
-+	/*
-+	 * Held across power-up/down. The chip is powered up on the first
-+	 * non-zero brightness after probe or resume, not at resume: with every
-+	 * LED off the rail, SDB settle and register init (~25-55 ms per chip
-+	 * on the RP6) are not needed, and the LED core restores lit LEDs
-+	 * through brightness_set from its own workqueue.
-+	 */
++	/* Held across power-up/down. */
 +	struct mutex power_lock;
 +	bool powered;
  	struct htr3212_led_data leds[HTR3212_CHANNELS];
  	unsigned int num_leds;
  };
-@@ -62,6 +71,8 @@
+@@ -62,6 +65,8 @@
  	return ret;
  }
  
@@ -44,7 +38,7 @@ and removal if it is. With every LED off a resume no longer touches it.
  static int htr3212_brightness_set(struct led_classdev *led_cdev,
  				     enum led_brightness brightness)
  {
-@@ -74,6 +85,18 @@
+@@ -74,6 +79,18 @@
  
  	pwm_register_offset = led_data->channel - 1;
  
@@ -63,7 +57,7 @@ and removal if it is. With every LED off a resume no longer touches it.
  	ret = htr3212_write(led_data->priv,
  			       HTR3212_PWM_REGISTER_BASE + pwm_register_offset,
  			       brightness);
-@@ -129,6 +152,55 @@
+@@ -129,6 +146,55 @@
  	return 0;
  }
  
@@ -119,7 +113,7 @@ and removal if it is. With every LED off a resume no longer touches it.
  static int htr3212_parse_child_dt(const struct device *dev,
  				     const struct device_node *child,
  				     struct htr3212_led_data *led_data)
-@@ -261,10 +333,12 @@
+@@ -261,10 +327,12 @@
  
  	i2c_set_clientdata(client, priv);
  	mutex_init(&priv->lock);
@@ -132,7 +126,7 @@ and removal if it is. With every LED off a resume no longer touches it.
  
  	ret = htr3212_parse_dt(dev, priv);
  	if (ret)
-@@ -276,50 +350,25 @@
+@@ -276,50 +344,25 @@
  static int htr3212_suspend(struct device *dev)
  {
  	struct htr3212_priv *priv = dev_get_drvdata(dev);
@@ -191,7 +185,7 @@ and removal if it is. With every LED off a resume no longer touches it.
  	ret = htr3212_reset_regs(priv);
  	if (ret)
  		dev_err(&client->dev, "Failed to reset registers on removal (%pe)\n",
-@@ -328,6 +377,7 @@
+@@ -328,6 +371,7 @@
  	gpiod_set_value_cansleep(priv->sdb, 0);
  
  	regulator_disable(priv->vdd);

@@ -25,31 +25,20 @@ PCIE_T_PVPERL_MS when it is present. Without it nothing changes.
  };
  
  #define to_qcom_pcie(x)		dev_get_drvdata((x)->dev)
-@@ -317,8 +318,12 @@
- 
+@@ -318,7 +319,7 @@
  static void qcom_pcie_perst_deassert(struct qcom_pcie *pcie)
  {
--	/* Ensure that PERST# has been asserted for at least 100 ms */
+ 	/* Ensure that PERST# has been asserted for at least 100 ms */
 -	msleep(PCIE_T_PVPERL_MS);
-+	/*
-+	 * Ensure that PERST# has been asserted for at least 100 ms after power
-+	 * became stable, or for the endpoint's own power-on latency where the
-+	 * board gives one (qcom,ep-latency).
-+	 */
 +	msleep(pcie->perst_delay_ms);
  	__qcom_pcie_perst_assert(pcie, false);
  }
  
-@@ -2134,6 +2139,15 @@
+@@ -2134,6 +2135,10 @@
  
  	pcie->cfg = pcie_cfg;
  
-+	/*
-+	 * qcom,ep-latency (ms, as in Qualcomm's downstream binding): how long a
-+	 * soldered-down endpoint needs after power-on before PERST# is released.
-+	 * Its pwrctrl power-on has already waited out the chip's own power-up
-+	 * delay; without the property the CEM T_PVPERL applies.
-+	 */
++	/* Qualcomm's downstream binding, in ms */
 +	pcie->perst_delay_ms = PCIE_T_PVPERL_MS;
 +	of_property_read_u32(dev->of_node, "qcom,ep-latency", &pcie->perst_delay_ms);
 +

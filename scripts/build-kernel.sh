@@ -182,10 +182,8 @@ configure() {
   #  - PM_DEBUG + PM_SLEEP_DEBUG: /sys/power/pm_wakeup_irq (which irq woke us) and
   #    /sys/power/pm_test (staged suspend entry that auto-resumes per stage) for
   #    suspend triage on a device with no serial console.
-  #  - EXTRA_FIRMWARE regulatory.db + .p7s: cfg80211 is built in and reads the database once,
-  #    before the root holds /usr/lib/firmware, so without these every boot logged "failed to
-  #    load regulatory.db" and ran on the world domain: country requests (iw reg set) did
-  #    nothing. Built into the Image, it is there at that first read.
+  #  - EXTRA_FIRMWARE regulatory.db + .p7s: built-in cfg80211 reads it once, before the root
+  #    is mounted.
   "${KSRC}/scripts/config" --file "${KSRC}/.config" \
     --set-str EXTRA_FIRMWARE "regulatory.db regulatory.db.p7s" \
     --set-str EXTRA_FIRMWARE_DIR "${KBUILD}/extra-firmware" \

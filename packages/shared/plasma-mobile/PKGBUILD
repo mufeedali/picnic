@@ -14,9 +14,7 @@ depends=('bash' 'bluez-qt' 'glibc' 'kauth' 'kcmutils' 'kconfig' 'kcoreaddons' 'k
          'modemmanager-qt' 'networkmanager-qt' 'plasma-keyboard' 'plasma-nano' 'plasma-nm'
          'plasma-pa' 'plasma-workspace' 'powerdevil' 'qcoro' 'qt6-5compat' 'qt6-base'
          'qt6-declarative' 'qt6-sensors' 'solid' 'systemd-libs' 'wayland')
-# Shadows the base's own build of this package: a base move must rebuild it. Conflicting with
-# any other base lock makes the -Syu that would move the base under it stop instead of mixing
-# versions (a conflict, not a dependency: the build chroot has no upstream repo to resolve it).
+# Shadows the base's build: a base move must rebuild it, so -Syu stops on any other base lock.
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols' 'vulkan-headers')
 optdepends=('bluedevil: Bluetooth management'
@@ -32,11 +30,8 @@ sha256sums=('9b3faf56b9c1c3f1a03f4a8172855c330f1474858d994f456da635edb11d5eeb'
             'SKIP')
 
 prepare() {
-  # ActionDrawer.mode could never become Landscape; mechanism and drop condition in the patch header.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch"
-  # The brightness slider stayed hidden when powerdevil registered after the shell started.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch"
-  # The status bar battery icon looked unplugged on the charger once the battery was full.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch"
 }
 

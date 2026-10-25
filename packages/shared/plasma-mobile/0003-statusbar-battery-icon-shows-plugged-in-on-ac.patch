@@ -12,13 +12,12 @@ Drop when upstream draws the status bar icon from the AC state.
 ---
 --- a/components/mobileshell/qml/statusbar/indicators/BatteryIndicator.qml
 +++ b/components/mobileshell/qml/statusbar/indicators/BatteryIndicator.qml
-@@ -60,7 +60,9 @@
+@@ -60,7 +60,8 @@
  
                  hasBattery: PluggedIn
                  percent: Percent
 -                pluggedIn: ChargeState === BatteryControlModel.Charging
-+                // On AC, not only while charging: a battery that is full or held at a
-+                // charge limit on the charger reports FullyCharged/NotCharging.
++                // A full or charge-limited battery on AC isn't Charging.
 +                pluggedIn: MobileShell.BatteryInfo.pluggedIn || ChargeState === BatteryControlModel.Charging
              }
  

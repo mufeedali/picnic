@@ -1,7 +1,5 @@
 #!/bin/sh
-# pocknix-resume-wifi <start-ns> <line> | --log <line>
-# Finishes a 005-resume-timing line once Wi-Fi is connected again (30 s cap), then logs it to
-# kmsg and the capped /var/log/pocknix-resume.log.
+# pocknix-resume-wifi <start-ns> <line> | --log <line>: finish a 005-resume-timing line once Wi-Fi is back.
 LOG=/var/log/pocknix-resume.log
 
 log() {

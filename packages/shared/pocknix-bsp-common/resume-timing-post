@@ -1,14 +1,10 @@
 #!/bin/sh
-# Summarise the resume that just happened: wake-to-thaw time, the device-resume phase totals
-# and the slowest device callbacks, from the PM messages the pre hook switched on. Wi-Fi
-# reconnect time is appended by pocknix-resume-wifi, which outlives this hook.
+# Log this resume's timing from the PM messages the pre hook enabled.
 for k in pm_print_times pm_debug_messages; do
   [ -w "/sys/power/${k}" ] && echo 0 > "/sys/power/${k}" 2>/dev/null
 done
 
-# This attempt: everything since its "suspend entry". One that never reached suspend-to-idle
-# was cancelled (a power-key press or a wakeup event during suspend): there is no wake to time,
-# and the last "resume from suspend-to-idle" in the buffer belongs to an earlier sleep.
+# A suspend that never reached suspend-to-idle was cancelled: nothing to time.
 cycle="$(dmesg 2>/dev/null | awk '/PM: suspend entry/ { buf = "" } { buf = buf $0 "\n" } END { printf "%s", buf }')"
 if [ -z "${cycle}" ]; then
   echo "005-resume-timing: no suspend messages" > /dev/kmsg
@@ -22,8 +18,7 @@ if ! printf '%s\n' "${cycle}" | grep -q 'PM: resume from suspend-to-idle'; then
   exit 0
 fi
 
-# Everything after the wake. Both timestamps used below are taken after the wake, so their
-# difference is awake time whatever the printk clock did while asleep.
+# Both timestamps are taken after the wake, so time asleep does not count.
 after="$(printf '%s\n' "${cycle}" | awk '/PM: resume from suspend-to-idle/ { on = 1 } on')"
 
 ts() { printf '%s\n' "${after}" | sed -n "/$1/s/^\[ *\([0-9.]*\)\].*/\1/p" | tail -1; }

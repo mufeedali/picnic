@@ -23,16 +23,11 @@ power-up runs the init again.
  
  	u16 frame_len_120;
  	u16 frame_len_60;
-@@ -54,6 +55,24 @@
+@@ -54,6 +55,19 @@
  	struct drm_dsc_config dsc;
  };
  
-+/*
-+ * WRCTRLD (0x53) bit 3 is the MIPI DCS display dimming bit: the VTDR6130 then glides between
-+ * brightness levels instead of stepping (tested on the RP6), which smooths a fade written in a
-+ * few coarse steps (Steam's suspend/resume fade). Retroid's Android init writes 0x20,
-+ * brightness control only. The register is volatile: every panel power-up runs the init again.
-+ */
++/* WRCTRLD (0x53) bit 3: the panel glides between brightness levels instead of stepping. */
 +#define VTDR6130_WRCTRLD_BCTRL	0x20
 +#define VTDR6130_WRCTRLD_DD	0x08
 +
@@ -48,7 +43,7 @@ power-up runs the init again.
  static const struct regulator_bulk_data panel_supplies[] = {
  	{ .supply = "vdd" },
  	{ .supply = "vddio" },
-@@ -109,6 +128,7 @@
+@@ -109,6 +123,7 @@
  {
  	struct mipi_dsi_multi_context dsi_ctx = { .dsi = pinfo->dsi };
  	struct drm_dsc_picture_parameter_set pps;
@@ -56,7 +51,7 @@ power-up runs the init again.
  
  	int cur_mode = vtdr6130_get_current_mode(pinfo);
  	int cur_vrefresh = drm_mode_vrefresh(&pinfo->desc->modes[cur_mode]);
-@@ -117,7 +137,8 @@
+@@ -117,7 +132,8 @@
      
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x03, 0x01);
      mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x35, 0x00);
@@ -66,7 +61,7 @@ power-up runs the init again.
      mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x07, 0xFF);
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x6F, 0x02);
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x36, 0x02);
-@@ -404,11 +425,21 @@
+@@ -404,11 +420,21 @@
  static int vtdr6130_bl_update_status(struct backlight_device *bl)
  {
  	struct mipi_dsi_device *dsi = bl_get_data(bl);
@@ -77,7 +72,7 @@ power-up runs the init again.
  
  	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
  
-+	/* A changed dimming setting goes out before the level, so this change already glides. */
++	/* Before the level, so this change already glides. */
 +	if (pinfo->enabled && pinfo->wrctrld != wrctrld[1]) {
 +		ret = mipi_dsi_generic_write(dsi, wrctrld, sizeof(wrctrld));
 +		if (ret < 0)

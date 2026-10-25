@@ -128,14 +128,7 @@
 };
 
 &reserved_memory {
-	/*
-	 * Kernel log and crash records kept across a reboot (/sys/fs/pstore), as
-	 * Retroid's Android device tree has it: 2 MiB the kernel places itself in
-	 * free DDR at boot, never a fixed address. no-map keeps it out of the
-	 * linear map, so ramoops' write-combined mapping is the only one and its
-	 * writes reach DDR without waiting on a cache flush a reset would skip.
-	 * Needs kernel/common patch 1102 for the dynamic placement.
-	 */
+	/* Placed by the kernel, as in Retroid's Android DT (patch 1102). */
 	ramoops_region {
 		compatible = "ramoops";
 		alloc-ranges = <0x0 0x0 0xffffffff 0xffffffff>;
@@ -191,12 +184,7 @@
 		pinctrl-1 = <&dsi_p_rst_suspend>, <&dsi_p_te_suspend>;
 		pinctrl-names = "default", "sleep";
 
-		/*
-		 * Every panel rail the driver switches, so display off (and so suspend) drops them
-		 * together; unclaimed, the PMIC LDOs stayed up on the bootloader's vote. vdd28 stays
-		 * unwired until its enable pin is confirmed: vdd_disp_2v8 names gpio142, which this
-		 * tree already holds low from boot without the panel losing power.
-		 */
+		/* Claimed so display off drops them. vdd28's enable pin is unconfirmed. */
 		vdd-supply = <&vreg_l11b_1p2>;
 		vddio-supply = <&vreg_l12b_1p8>;
 		vci-supply = <&vreg_l13b_3p0>;
@@ -230,10 +218,7 @@
     status = "disabled";
 };
 
-/*
- * Retroid's own card: the RP6 internal mics are DMIC3 (MIC BIAS3) and DMIC7 (MIC BIAS4), and the
- * model names the topology (qcom/sm8550/<model>-tplg.bin) and the UCM the card loads.
- */
+/* Internal mics are DMIC3 and DMIC7; the model picks the topology and UCM. */
 &{/sound} {
 	model = "SM8550-RetroidPocket-I2S";
 	widgets =
@@ -432,10 +417,7 @@
 	status = "okay";
 };
 
-/*
- * The RP6's own ADSP image and board config (armada's extraction from a Pocket 6 vendor image)
- * instead of the Odin 2 pair, whose board config describes another device's charger and Type-C.
- */
+/* The RP6's own ADSP firmware: the Odin 2's describes another charger and Type-C. */
 &remoteproc_adsp {
 	firmware-name = "qcom/sm8550/retroidpocket/rp6/adsp.mbn",
 			"qcom/sm8550/retroidpocket/rp6/adsp_dtb.mbn";
@@ -451,12 +433,8 @@
 };
 
 /*
- * pocknix-fancontrol drives the fan from the mean of every CPU (and GPU) zone, as Retroid's
- * Android does; a single zone's sensor swings 30-50 degC within a second of a load burst, which
- * no trip hysteresis rides out. The kernel keeps one trip per cluster and GPU zone that takes the
- * fan to full at 90 degC, so it still cools with userspace stopped or stuck; one fan trip per
- * zone is what tells pocknix-fancontrol to drive the curve itself. The big-core zone (cpu7-top)
- * stays unmapped: it alone spikes 36 degC in a 2 s burst, and its cluster zone covers that core.
+ * pocknix-fancontrol runs the curve; these 90 degC trips are the fallback without it.
+ * cpu7-top is left out: its cluster zone covers it.
  */
 &pwm_fan {
 	cooling-levels = <0 51 77 102 119 153 204 255>;
@@ -599,11 +577,7 @@
 };
 
 &pm8550b_hv_haptics {
-	/*
-	 * The RP6 has an LRA (~170 Hz), not an ERM. Driving it as an ERM feeds it
-	 * flat DC, so it only ticks at start and stop. Values match the stock
-	 * Android overlay for this board (board-id 0x1001f).
-	 */
+	/* An LRA, not an ERM; values from the stock Android overlay. */
 	/delete-property/ qcom,use-erm;
 	qcom,vmax-mv = <1300>;
 
@@ -646,29 +620,14 @@
 	};
 };
 
-/*
- * The WCN7850 link trains at Gen 2 (5 GT/s) on this board, and a port that also advertises
- * faster speeds makes the host wait a further 100 ms after training (PCIe r6.0 sec 6.6.1) on every
- * link-up, system resume included. Capped here, the link runs as before without that wait.
- */
 &pcie0 {
+	/* The link trains at Gen 2 anyway; a Gen 3 port adds a 100 ms wait to every link-up. */
 	max-link-speed = <2>;
-	/*
-	 * Endpoint power-on to PERST# release (patch 1104), as Retroid's Android sets it for this
-	 * port: the WCN7850's pwrctrl power-on has already waited the chip's 50 ms power-up delay,
-	 * and the generic 100 ms CEM wait after it came on every resume, since suspend powers the
-	 * WLAN side off.
-	 */
+	/* As Retroid's Android sets it (patch 1104). */
 	qcom,ep-latency = <10>;
 };
 
-/*
- * No firmware 11d scan (learning the country from beacons), as on Retroid's Android
- * (g11dSupportEnabled=0 in its WCN7850 config): ath12k started it with the first host scan
- * after each resume and stopped it ~160 ms later, so it never completed and the chip stayed on
- * world rules anyway. It was suspected of emptying iwd's quick reconnect scan; that persisted
- * without it, and iwd's retry of an empty quick scan is what fixed the slow reconnects.
- */
+/* No 11d scan, as on Retroid's Android; it never completed here. */
 &pcieport0 {
 	wifi@0 {
 		qcom,skip-11d-scan-offload;

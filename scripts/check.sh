@@ -125,9 +125,7 @@ if printf '%s\n' "${_out}" | grep -q '^stray: replaces=old<1 has no row'; then
 else note "shared replaces/conflicts self-test" "a shared replaces= with no allow row went unflagged"; fail=1; fi
 rm -rf "${_t}"
 
-# A shared package that shadows a base build pins the base it was built against by conflicting
-# with every other pocknix-base-lock. A pin left behind when POCKNIX_BASE_SNAPSHOT moves would
-# make the published package uninstallable next to the new lock, so the two must agree.
+# Shadow packages' base-lock pins must match POCKNIX_BASE_SNAPSHOT, or they won't install.
 _bad=""
 for _f in "${POCKNIX_ROOT}"/packages/shared/*/PKGBUILD; do
   for _e in $(pkg_relations "${_f}"); do

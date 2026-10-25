@@ -1,7 +1,5 @@
 #!/bin/sh
-# Power back on the Wi-Fi devices the pre hook powered off. Outside this unit and without
-# waiting: powering on boots the chip's firmware (~0.7 s), which resume must not wait for, and
-# systemd-sleep's cgroup is torn down when it exits.
+# Power the pre hook's Wi-Fi devices back on in their own unit: firmware boot must not hold up resume.
 s=/run/pocknix/wifi-powered
 [ -s "$s" ] || exit 0
 cmd=""

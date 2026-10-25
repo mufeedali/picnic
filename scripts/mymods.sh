@@ -1,20 +1,13 @@
 #!/usr/bin/env bash
-# mymods.sh — build, collect and install the packages this branch changes, as a pacman repo that
-# sits above [pocknix] on a device. The package set is derived from `git diff` against the base
-# branch, so it always matches the tree; nothing here depends on a particular device's state.
-# Only committed changes count: a build always corresponds to a commit.
+# mymods.sh — build and install this branch's committed changes as a [mymods] repo above [pocknix].
 #
-#   scripts/mymods.sh list                 what differs from the base, as package names + versions
-#   scripts/mymods.sh build                build them (the kernel unprivileged, packages via sudo);
-#                                          a package that only moved its base pin is repackaged
-#                                          from its last build instead (see repin)
-#   scripts/mymods.sh repo <dir>           rebuild <dir> as the `mymods` repo from build/localrepo
+#   scripts/mymods.sh list                 changed packages and versions
+#   scripts/mymods.sh build                build them (pin-only changes are repackaged, see repin)
+#   scripts/mymods.sh repo <dir>           make <dir> the `mymods` repo from build/localrepo
 #   scripts/mymods.sh install <user@host> <dir>
-#                                          copy <dir> to the device, register [mymods] above
-#                                          [pocknix] once, then pacman -Syu there
+#                                          copy <dir> to the device, add [mymods], pacman -Syu
 #
-# MYMODS_BASE names the base ref (default upstream/main; fetch it with
-#   git fetch https://github.com/shuuri-labs/pocknix-os main:refs/remotes/upstream/main).
+# MYMODS_BASE is the base ref (default upstream/main).
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
@@ -54,9 +47,7 @@ packages() { changed_dirs | while read -r d; do describe "${d}"; done; }
 
 cmd_list() { packages | awk '{print $1, $2}'; }
 
-# What `make kernel` reads, as committed: the SoC and common kernel trees, the build script and
-# the global pins (the regulatory database the Image embeds).
-# Empty when any of it has uncommitted changes, so a dirty tree always rebuilds.
+# What `make kernel` reads (config/pocknix.conf for the embedded regdb).
 KERNEL_INPUTS=("kernel/${SOC}" kernel/common scripts/build-kernel.sh scripts/lib.sh config/pocknix.conf)
 kernel_stamp() {
   [ -z "$(git -C "${POCKNIX_ROOT}" status --porcelain -- "${KERNEL_INPUTS[@]}")" ] || return 0
@@ -68,12 +59,8 @@ kernel_stamp() {
 # a commit with a version bump, so a match is the same build (MYMODS_FORCE=1 rebuilds anyway).
 built() { [ -n "$(find "$3" -maxdepth 1 -name "$1-$2-*.pkg.tar.*" ! -name '*.sig' -print -quit)" ]; }
 
-# A base move only changes a shadow package's pin (its base-lock conflicts) and pkgrel, and the
-# rebuild that would take is an hour of kwin under qemu. So a package whose last build differs
-# from the tree in nothing but those lines and comments is repackaged from that build instead:
-# the same files, with .PKGINFO/.BUILDINFO rewritten and .MTREE regenerated the way makepkg does.
-# Refused, so the package builds, when the base move changed the version of anything it depends
-# or make-depends on: its binaries were built against the old one.
+# A base move that only changes a shadow package's pin and pkgrel repackages its last build
+# instead of an hour-long rebuild, unless one of its dependencies changed version.
 LOCK=packages/shared/pocknix-base-lock/pocknix-base.lock
 
 # The lock file of base snapshot $1, from the newest commit that has it.

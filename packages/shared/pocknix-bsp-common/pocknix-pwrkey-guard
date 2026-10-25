@@ -1,8 +1,5 @@
 #!/bin/sh
-# Arms the power key's suspend guard (kernel patch 1100) the moment logind commits to a sleep,
-# so a press while the session and sleep hooks are still on their way down cancels the suspend
-# instead of being replayed after the next wake. The kernel disarms it once the attempt ends;
-# PrepareForSleep(false) disarms it too, for a sleep logind gave up on before the kernel.
+# Arms the power-key suspend guard (patch 1100) as soon as logind commits to a sleep.
 guard() {
   for f in /sys/bus/platform/drivers/pm8941-pwrkey/*/suspend_guard; do
     [ -w "$f" ] && echo "$1" > "$f" 2>/dev/null
