@@ -127,6 +127,26 @@
 	};
 };
 
+&reserved_memory {
+	/*
+	 * Kernel log and crash records kept across a reboot (/sys/fs/pstore), as
+	 * Retroid's Android device tree has it: 2 MiB the kernel places itself in
+	 * free DDR at boot, never a fixed address. no-map keeps it out of the
+	 * linear map, so ramoops' write-combined mapping is the only one and its
+	 * writes reach DDR without waiting on a cache flush a reset would skip.
+	 * Needs kernel/common patch 1102 for the dynamic placement.
+	 */
+	ramoops_region {
+		compatible = "ramoops";
+		alloc-ranges = <0x0 0x0 0xffffffff 0xffffffff>;
+		size = <0x0 0x200000>;
+		alignment = <0x0 0x200000>;
+		no-map;
+		record-size = <0x20000>;
+		console-size = <0x100000>;
+	};
+};
+
 &gamepad {
 	axis-range = <1024>;
 };

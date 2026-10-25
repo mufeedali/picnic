@@ -1,0 +1,2 @@
+# CONFIG_<sym>=y that must survive olddefconfig (build-kernel.sh configure()); see config-delta.
+PSTORE_RAM PSTORE_CONSOLE DPM_WATCHDOG
