@@ -10,10 +10,8 @@ wrote 0x20, brightness control only.
 
 Set the bit by default, under a dimming module parameter: the init
 writes it, and a change at runtime is sent before the next brightness
-write while the panel is enabled. With it on, the init writes a zero
-level instead of full, so the panel cannot glide from full down to the
-level the backlight enable restores after it. The register is
-volatile: every power-up runs the init again.
+write while the panel is enabled. The register is volatile: every
+power-up runs the init again.
 ---
 --- a/drivers/gpu/drm/panel/panel-visionox-vtdr6130-cog.c
 +++ b/drivers/gpu/drm/panel/panel-visionox-vtdr6130-cog.c
@@ -25,7 +23,7 @@ volatile: every power-up runs the init again.
  
  	u16 frame_len_120;
  	u16 frame_len_60;
-@@ -54,6 +55,27 @@
+@@ -54,6 +55,24 @@
  	struct drm_dsc_config dsc;
  };
  
@@ -34,9 +32,6 @@ volatile: every power-up runs the init again.
 + * brightness levels instead of stepping (tested on the RP6), which smooths a fade written in a
 + * few coarse steps (Steam's suspend/resume fade). Retroid's Android init writes 0x20,
 + * brightness control only. The register is volatile: every panel power-up runs the init again.
-+ *
-+ * With it on, the init starts at zero instead of full, so the panel cannot glide from full
-+ * down to the level the backlight enable that follows restores.
 + */
 +#define VTDR6130_WRCTRLD_BCTRL	0x20
 +#define VTDR6130_WRCTRLD_DD	0x08
@@ -53,7 +48,7 @@ volatile: every power-up runs the init again.
  static const struct regulator_bulk_data panel_supplies[] = {
  	{ .supply = "vdd" },
  	{ .supply = "vddio" },
-@@ -109,6 +131,7 @@
+@@ -109,6 +128,7 @@
  {
  	struct mipi_dsi_multi_context dsi_ctx = { .dsi = pinfo->dsi };
  	struct drm_dsc_picture_parameter_set pps;
@@ -61,22 +56,17 @@ volatile: every power-up runs the init again.
  
  	int cur_mode = vtdr6130_get_current_mode(pinfo);
  	int cur_vrefresh = drm_mode_vrefresh(&pinfo->desc->modes[cur_mode]);
-@@ -117,8 +140,12 @@
+@@ -117,7 +137,8 @@
      
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x03, 0x01);
      mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x35, 0x00);
 -	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x53, 0x20);
--    mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x07, 0xFF);
 +	mipi_dsi_generic_write_multi(&dsi_ctx, wrctrld, sizeof(wrctrld));
 +	pinfo->wrctrld = wrctrld[1];
-+	if (wrctrld[1] & VTDR6130_WRCTRLD_DD)
-+		mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x00, 0x00);
-+	else
-+		mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x07, 0xFF);
+     mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x07, 0xFF);
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x6F, 0x02);
  	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x36, 0x02);
- 	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x59, 0x09);
-@@ -404,11 +431,21 @@
+@@ -404,11 +425,21 @@
  static int vtdr6130_bl_update_status(struct backlight_device *bl)
  {
  	struct mipi_dsi_device *dsi = bl_get_data(bl);
