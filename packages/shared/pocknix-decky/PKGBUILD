@@ -3,7 +3,7 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
-pkgrel=46
+pkgrel=47
 pkgdesc="Decky Loader + Pocknix Control QAM plugin"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -14,8 +14,10 @@ depends=('pocknix-steam>=0.1.0-67')
 options=('!strip')
 _loaderver=v3.3.0
 source=('pocknix-decky-sync' 'pocknix-decky-sync.service' 'pocknix-decky-loader.service'
+        'pocknix-leds' '57-pocknix-leds.rules' 'pocknix-leds.service'
         "PluginLoader-${_loaderver}::https://github.com/SteamDeckHomebrew/decky-loader/releases/download/${_loaderver}/PluginLoader-arm64")
 sha256sums=('SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP'
             '8ef5dcf36cbbbb6e97201a6baed5d79c4cc44ec27789fc9af1c5b6ae8f0b25b6')
 
 package() {
@@ -28,6 +30,13 @@ package() {
   install -Dm644 "${srcdir}/pocknix-decky-loader.service" "${pkgdir}/usr/lib/systemd/system/pocknix-decky-loader.service"
   # Decky's self-updater restarts plugin_loader.service; the symlink aliases it to ours.
   ln -s pocknix-decky-loader.service "${pkgdir}/usr/lib/systemd/system/plugin_loader.service"
+
+  # The stick LEDs outside Decky (Plasma tile, Pocknix Tools, boot), through the plugin's own module.
+  install -Dm755 "${srcdir}/pocknix-leds" "${pkgdir}/usr/bin/pocknix-leds"
+  install -Dm644 "${srcdir}/57-pocknix-leds.rules" "${pkgdir}/usr/share/polkit-1/rules.d/57-pocknix-leds.rules"
+  install -Dm644 "${srcdir}/pocknix-leds.service" "${pkgdir}/usr/lib/systemd/system/pocknix-leds.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../pocknix-leds.service "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-leds.service"
 
   local plug="${startdir}/pocknix-control" dest="${pkgdir}/usr/share/decky-plugins/PocknixControl"
   install -d -m755 "${dest}"

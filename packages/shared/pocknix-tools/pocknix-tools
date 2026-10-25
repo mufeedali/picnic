@@ -299,6 +299,48 @@ do_mode() {
   esac
 }
 
+# The stick LED rings through pocknix-leds (pocknix-decky): "<on|off> <#rrggbb> <0-255>", or "-"
+# when it is missing or the device has none.
+leds_state() {
+  command -v pocknix-leds >/dev/null 2>&1 || { echo -; return; }
+  pocknix-leds status 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+l = d["left"]
+print("-" if not d.get("available") else "on" if d["enabled"] else "off",
+      "#%02x%02x%02x" % (l["r"], l["g"], l["b"]), l["brightness"])' 2>/dev/null || echo -
+}
+
+leds_run() { pkexec /usr/bin/pocknix-leds "$@" >/dev/null || gui_err "Could not change the stick LEDs."; }
+
+do_leds() {
+  local state colour level choice pick pct p items
+  while :; do
+    read -r state colour level <<< "$(leds_state)"
+    [ "${state}" = - ] && { gui_err "This device has no stick LEDs."; return 0; }
+    pct=$(( level * 100 / 255 ))
+    # a missed tap returns the FIRST row: keep the dialogs first, the switch last
+    choice="$(kdialog --title "$TITLE" --menu "Stick LEDs are ${state^^}" \
+      colour "Colour..." brightness "Brightness: ${pct}%..." \
+      toggle "$([ "${state}" = on ] && echo "Turn off" || echo "Turn on")")" || return 0
+    case "${choice}" in
+      colour)
+        pick="$(kdialog --title "$TITLE" --getcolor --default "${colour}")" || continue
+        leds_run colour "${pick}"
+        [ "${state}" = on ] || leds_run on ;;
+      brightness)
+        items=(); for p in 5 10 25 50 75 100; do items+=("${p}" "${p}%"); done
+        # open on the preset nearest the current level
+        p="$(printf '5\n10\n25\n50\n75\n100\n' | awk -v c="${pct}" '
+          { d = $1 - c; if (d < 0) d = -d; if (NR == 1 || d < best) { best = d; v = $1 } } END { print v }')"
+        pick="$(kdialog --title "$TITLE" --default "${p}" --menu "Stick LED brightness" "${items[@]}")" || continue
+        leds_run brightness "$(( pick * 255 / 100 ))"
+        [ "${state}" = on ] || leds_run on ;;
+      toggle) leds_run toggle ;;
+    esac
+  done
+}
+
 # kdialog rich text mangles <table> and tags inside <pre>: the CLI's printf columns are the table
 do_status() {
   local list
@@ -312,6 +354,11 @@ do_status() {
     | fold -s -w 96 | sed 's/$/<br>/')"
   kdialog --title "$TITLE" --msgbox "<html>${status}<pre>${list}</pre></html>" || true
 }
+
+# Straight to one page (the Plasma Mobile Stick LEDs tile's long press opens --leds).
+case "${1:-}" in
+  --leds) do_leds; exit 0 ;;
+esac
 
 while :; do
   mode="$(base_mode)"
@@ -332,6 +379,7 @@ while :; do
   if layer_installed; then items+=(emulation "Emulation layer is installed - remove it...")
   else items+=(emulation "Install the emulation layer (ES-DE + emulators)..."); fi
   [ -n "$(emulators_present)" ] && items+=(defaults "Restore emulator default settings...")
+  [ "$(leds_state)" != - ] && items+=(leds "Stick LEDs...")
   if [ -n "$(desktops)" ]; then
     if plasma_installed; then items+=(plasma "Desktop Plasma (preview) is installed - remove it...")
     else items+=(plasma "Install desktop Plasma (preview)..."); fi
@@ -348,6 +396,7 @@ while :; do
     share)             do_share ;;
     emulation)         do_layer ;;
     defaults)          do_defaults ;;
+    leds)              do_leds ;;
     desktop)           do_desktop ;;
     plasma)            do_plasma ;;
     status)            do_status ;;

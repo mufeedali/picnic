@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KPackage/GenericQML",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "me@mufeed.dev",
+                "Name": "Mufeed Ali"
+            }
+        ],
+        "Description": "Stick LED rings: tap to switch, hold for colour and brightness",
+        "Icon": "input-gamepad-symbolic",
+        "Id": "org.pocknix.quicksetting.stickleds",
+        "License": "GPL-2.0+",
+        "Name": "Stick LEDs"
+    }
+}

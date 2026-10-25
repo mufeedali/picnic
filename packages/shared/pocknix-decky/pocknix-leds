@@ -1,0 +1,60 @@
+#!/usr/bin/python3 -I
+"""pocknix-leds - the stick LED rings, outside Decky.
+
+  pocknix-leds status               print the saved settings as JSON
+  pocknix-leds on | off | toggle    switch the rings, keeping colour and brightness
+  pocknix-leds colour RRGGBB        colour of both sticks
+  pocknix-leds brightness 0-255     brightness of both sticks
+  pocknix-leds apply                re-apply the saved settings (boot)
+
+Every command prints the resulting settings. Uses Pocknix Control's own LED code, so the
+settings are the ones its game-mode panel shows (/etc/pocknix/led.json). Changing them needs
+root: 57-pocknix-leds.rules lets wheel run this through pkexec.
+"""
+import json
+import sys
+
+# The QAM plugin's module, imported in place: one implementation for both sessions.
+sys.path.insert(0, "/usr/share/decky-plugins/PocknixControl/py_modules")
+from pocknix_control import led  # noqa: E402
+
+
+def usage():
+    print(__doc__.strip(), file=sys.stderr)
+    sys.exit(2)
+
+
+def main(argv):
+    if not argv:
+        usage()
+    cmd, args = argv[0], argv[1:]
+    if cmd == "status":
+        data = led.led_config()
+    elif cmd in ("on", "off", "toggle"):
+        on = {"on": True, "off": False}.get(cmd, not led.led_config()["enabled"])
+        data = led.set_led_enabled(on)
+    elif cmd in ("colour", "color") and len(args) == 1:
+        hexrgb = args[0].lstrip("#")
+        try:
+            r, g, b = (int(hexrgb[i:i + 2], 16) for i in (0, 2, 4))
+        except ValueError:
+            usage()
+        side = led.led_config()["left"]
+        data = led.set_led("both", r, g, b, side["brightness"])
+    elif cmd == "brightness" and len(args) == 1:
+        try:
+            level = int(args[0])
+        except ValueError:
+            usage()
+        side = led.led_config()["left"]
+        data = led.set_led("both", side["r"], side["g"], side["b"], level)
+    elif cmd == "apply":
+        led.restore_led()
+        data = led.led_config()
+    else:
+        usage()
+    print(json.dumps(data))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
