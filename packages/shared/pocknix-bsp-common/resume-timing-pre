@@ -4,9 +4,11 @@
 for k in pm_print_times pm_debug_messages; do
   [ -w "/sys/power/${k}" ] && echo 1 > "/sys/power/${k}" 2>/dev/null
 done
-# Wi-Fi reconnect time is only meaningful if it was up when we went to sleep.
+# Wi-Fi reconnect time is only meaningful if Wi-Fi is switched on. Not its connection state:
+# NetworkManager has already gone to sleep on PrepareForSleep, and 001-wifi-power (bsp-sm8550)
+# has powered the radio down, so it never reads connected here.
 mkdir -p /run/pocknix
-if nmcli -t -g TYPE,STATE device 2>/dev/null | grep -qx 'wifi:connected'; then
+if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then
   : > /run/pocknix/resume-timing-wifi
 else
   rm -f /run/pocknix/resume-timing-wifi

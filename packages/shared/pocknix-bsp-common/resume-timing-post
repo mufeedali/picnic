@@ -6,13 +6,25 @@ for k in pm_print_times pm_debug_messages; do
   [ -w "/sys/power/${k}" ] && echo 0 > "/sys/power/${k}" 2>/dev/null
 done
 
-# Everything after the last wake. Both timestamps used below are taken after the wake, so
-# their difference is awake time whatever the printk clock did while asleep.
-after="$(dmesg 2>/dev/null | awk '/PM: resume from suspend-to-idle/ { buf = ""; on = 1 } on { buf = buf $0 "\n" } END { printf "%s", buf }')"
-if [ -z "${after}" ]; then
-  echo "005-resume-timing: no resume messages (pm_debug_messages unavailable?)" > /dev/kmsg
+# This attempt: everything since its "suspend entry". One that never reached suspend-to-idle
+# was cancelled (a power-key press or a wakeup event during suspend): there is no wake to time,
+# and the last "resume from suspend-to-idle" in the buffer belongs to an earlier sleep.
+cycle="$(dmesg 2>/dev/null | awk '/PM: suspend entry/ { buf = "" } { buf = buf $0 "\n" } END { printf "%s", buf }')"
+if [ -z "${cycle}" ]; then
+  echo "005-resume-timing: no suspend messages" > /dev/kmsg
   exit 0
 fi
+if ! printf '%s\n' "${cycle}" | grep -q 'PM: resume from suspend-to-idle'; then
+  why="$(printf '%s\n' "${cycle}" | grep -m1 -E 'pressed during suspend|aborted after|failed to suspend|wake event detected' \
+    | sed 's/^\[ *[0-9.]*\] *//')"
+  rm -f /run/pocknix/resume-timing-wifi
+  /usr/lib/pocknix/pocknix-resume-wifi --log "suspend cancelled before sleeping${why:+: ${why}}"
+  exit 0
+fi
+
+# Everything after the wake. Both timestamps used below are taken after the wake, so their
+# difference is awake time whatever the printk clock did while asleep.
+after="$(printf '%s\n' "${cycle}" | awk '/PM: resume from suspend-to-idle/ { on = 1 } on')"
 
 ts() { printf '%s\n' "${after}" | sed -n "/$1/s/^\[ *\([0-9.]*\)\].*/\1/p" | tail -1; }
 phase() { printf '%s\n' "${after}" | sed -n "s/.*PM: $1 of devices complete after \([0-9]*\)\.[0-9]* msecs.*/\1/p" | tail -1; }
