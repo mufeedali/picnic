@@ -1,0 +1,33 @@
+# iio-sensor-proxy: Arch's build, finding sensors before taking its D-Bus name so slow SSC
+# discovery cannot strand early clients; shadows the base copy.
+pkgname=iio-sensor-proxy
+pkgver=3.9
+pkgrel=2
+pkgdesc='IIO accelerometer sensor to input device proxy (sensors found before the D-Bus name is taken)'
+arch=('aarch64')
+url='https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/'
+license=('GPL-3.0-only')
+depends=('glib2' 'glibc' 'libgcc' 'libgudev' 'libssc' 'polkit')
+# Shadows the base's build: a base move must rebuild it, so -Syu stops on any other base lock.
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
+makedepends=('git' 'meson')
+source=("git+https://gitlab.freedesktop.org/hadess/iio-sensor-proxy#tag=${pkgver}"
+        '0001-main-find-sensors-before-owning-the-D-Bus-name.patch')
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  git -C "${pkgname}" apply "${srcdir}/0001-main-find-sensors-before-owning-the-D-Bus-name.patch"
+}
+
+build() {
+  meson setup build "${pkgname}" --prefix=/usr --buildtype=plain \
+    -Dsystemdsystemunitdir=/usr/lib/systemd/system \
+    -Dudevrulesdir=/usr/lib/udev/rules.d \
+    -Dsysconfdir=/usr/share \
+    -Dssc-support=enabled -Dtests=false -Dgtk-tests=false
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+}
