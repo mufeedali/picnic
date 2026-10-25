@@ -2,8 +2,8 @@
 # the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=4
-pkgdesc='Plasma shell for mobile devices (action drawer landscape mode)'
+pkgrel=5
+pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil)'
 arch=('aarch64')
 url='https://plasma-mobile.org/'
 license=('GPL-3.0-or-later')
@@ -23,13 +23,17 @@ optdepends=('bluedevil: Bluetooth management'
             'kscreen: Screen management'
             'plasma-settings: System settings')
 source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
-        '0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch')
+        '0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch'
+        '0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch')
 sha256sums=('9b3faf56b9c1c3f1a03f4a8172855c330f1474858d994f456da635edb11d5eeb'
+            'SKIP'
             'SKIP')
 
 prepare() {
   # ActionDrawer.mode could never become Landscape; mechanism and drop condition in the patch header.
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch"
+  # The brightness slider stayed hidden when powerdevil registered after the shell started.
+  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch"
 }
 
 build() {

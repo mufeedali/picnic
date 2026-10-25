@@ -2,7 +2,7 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-kde
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="pocknix KDE defaults shared by the Plasma desktop flavours"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -21,8 +21,9 @@ depends=('bash'
 conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-3')
 source=('pocknix-desktop-rotate' 'pocknix-desktop-rotate.desktop'
         'pocknix-desktop-touchpin' 'pocknix-desktop-touchpin.desktop'
-        'ksplashrc' 'powerdevilrc' 'kscreenlockerrc' 'kwinrc' '50-kde-power-key.sh')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'ksplashrc' 'powerdevilrc' 'kscreenlockerrc' 'kwinrc' '50-kde-power-key.sh'
+        'powerdevil-no-ddcutil.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-desktop-rotate"   "${pkgdir}/usr/bin/pocknix-desktop-rotate"
@@ -33,6 +34,8 @@ package() {
     "${pkgdir}/etc/xdg/autostart/pocknix-desktop-touchpin.desktop"
   install -Dm644 "${srcdir}/ksplashrc"                "${pkgdir}/etc/xdg/ksplashrc"
   install -Dm644 "${srcdir}/powerdevilrc"             "${pkgdir}/etc/xdg/powerdevilrc"
+  install -Dm644 "${srcdir}/powerdevil-no-ddcutil.conf" \
+    "${pkgdir}/usr/lib/systemd/user/plasma-powerdevil.service.d/10-pocknix-no-ddcutil.conf"
   install -Dm644 "${srcdir}/kscreenlockerrc"          "${pkgdir}/etc/xdg/kscreenlockerrc"
   install -Dm644 "${srcdir}/kwinrc"                   "${pkgdir}/etc/xdg/kwinrc"
   install -Dm755 "${srcdir}/50-kde-power-key.sh" \
