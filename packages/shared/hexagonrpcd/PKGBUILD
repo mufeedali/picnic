@@ -1,20 +1,30 @@
 # hexagonrpcd — serves the ADSP's file requests, so its sensors process can run (SSC sensors).
+# The patches are upstream PR #27 (unmerged): the sensors process writes its registry, and
+# refusing those writes stalls it.
 pkgname=hexagonrpcd
-pkgver=0.5.0
-pkgrel=2
+_commit=da7a374
+pkgver=0.5.0.r20.g${_commit}
+pkgrel=1
 pkgdesc="FastRPC reverse tunnel: serves firmware files to Qualcomm DSPs (SSC sensors)"
 arch=('aarch64')
 url="https://github.com/linux-msm/hexagonrpc"
 license=('GPL-3.0-or-later')
 depends=('glibc' 'json-c')
 makedepends=('meson' 'ninja' 'git')
-source=("git+https://github.com/linux-msm/hexagonrpc.git#tag=v${pkgver}"
-        'hexagonrpcd.sysusers' '70-hexagonrpcd.rules'
-        '0001-hexagonrpcd-serve-sns_reg_version-beside-the-sensors.patch')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+_patches=('0001-hexagonfs-add-create-write-truncate-unlink-and-renam.patch'
+          '0002-apps_std-serve-fopen-fwrite-fsync-fremove-ftrunc-and.patch'
+          '0003-listener-answer-unsupported-requests-and-fetch-input.patch'
+          '0004-rpcd_builder-map-the-registry-s-parent-directory-whe.patch'
+          '0005-hexagonrpcd-fix-descriptor-lifetimes-and-the-write-p.patch')
+source=("git+https://github.com/linux-msm/hexagonrpc.git#commit=${_commit}"
+        'hexagonrpcd.sysusers' '70-hexagonrpcd.rules' "${_patches[@]}")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 prepare() {
-  git -C hexagonrpc apply "${srcdir}/0001-hexagonrpcd-serve-sns_reg_version-beside-the-sensors.patch"
+  local p
+  for p in "${_patches[@]}"; do
+    git -C hexagonrpc apply "${srcdir}/${p}"
+  done
 }
 
 build() {
