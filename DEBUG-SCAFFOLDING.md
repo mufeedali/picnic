@@ -22,6 +22,7 @@ entry with the thing.
 |---|---|---|
 | ~~`bt-power-watch`: `dbus-monitor --system` for `org.bluez.Adapter1` `Powered` changes, to `/run/bt-power-watch.log`~~ | 2026-10-25 | Ended by the 17:18 reboot before Bluetooth re-enabled itself. Re-arm if it recurs |
 | `/var/log/pocknix-resume.log` | with `005-resume-timing` | Persistent, capped by the hook; delete with the hook |
+| kprobes `usbdbg/*` (combo PHY switch/mux/com_init/com_exit/usb_power_on/off, `pmic_glink_altmode_worker`, UCSI connector change and resume work, `typec_set_orientation`, `dwc3_core_soft_reset` + return value) and `power/suspend_resume`, 4 MiB trace buffer | 2026-10-25 | To see whether Type-C events reconfigure the combo PHY during a resume (dwc3 soft reset failures on the charger). Off: `echo 0 > /sys/kernel/tracing/events/usbdbg/enable`, `echo > /sys/kernel/tracing/kprobe_events`, or reboot |
 | ~~GPIO tracepoints (`events/gpio/gpio_value`, `gpio_direction`), 64 KiB trace buffer~~ | 2026-10-25 | Turned off after one sleep: WLAN-enable (gpio80) drops in suspend; PERST# (gpio94) is released 160 ms after it rises |
 
 ## Not scaffolding, listed so nobody hunts for it
