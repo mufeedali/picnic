@@ -22,7 +22,7 @@ entry with the thing.
 |---|---|---|
 | ~~`bt-power-watch`: `dbus-monitor --system` for `org.bluez.Adapter1` `Powered` changes, to `/run/bt-power-watch.log`~~ | 2026-10-25 | Ended by the 17:18 reboot before Bluetooth re-enabled itself. Re-arm if it recurs |
 | `/var/log/pocknix-resume.log` | with `005-resume-timing` | Persistent, capped by the hook; delete with the hook |
-| GPIO tracepoints (`events/gpio/gpio_value`, `gpio_direction`) on, 64 KiB trace buffer | 2026-10-25 | To see WLAN-enable (TLMM gpio80) across a sleep. Off: `echo 0 >` both `enable` files, or reboot |
+| ~~GPIO tracepoints (`events/gpio/gpio_value`, `gpio_direction`), 64 KiB trace buffer~~ | 2026-10-25 | Turned off after one sleep: WLAN-enable (gpio80) drops in suspend; PERST# (gpio94) is released 160 ms after it rises |
 
 ## Not scaffolding, listed so nobody hunts for it
 
