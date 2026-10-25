@@ -42,4 +42,7 @@ fi
 . /usr/lib/pocknix/pocknix-steam-channel
 pocknix_steam_channel_guard "${STEAM}"
 
-exec "${CLIENT}" "$@"
+# -steamdeck keeps the client on the Deck channel game mode uses. Without it the client resets
+# package/beta to '' and installs the plain linuxarm64 package set, which the next game-mode start
+# (always -steamdeck) then reinstalls over: ~25 s of "Extracting package" on every switch.
+exec "${CLIENT}" -steamdeck "$@"
