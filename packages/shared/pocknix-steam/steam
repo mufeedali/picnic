@@ -42,9 +42,5 @@ fi
 . /usr/lib/pocknix/pocknix-steam-channel
 pocknix_steam_channel_guard "${STEAM}"
 
-# -steamdeck keeps the client on the Deck channel game mode uses. Without it the client resets
-# package/beta to '' and installs the plain linuxarm64 package set, which the next game-mode start
-# (always -steamdeck) then reinstalls over: ~25 s of "Extracting package" on every switch.
-# -gamepadui opens the same Big Picture UI as game mode, by choice; without it the Deck client
-# still does once whenever game mode left its one-shot StartupModeTmp override in registry.vdf.
+# -steamdeck: stay on game mode's client channel, or every mode switch reinstalls the client.
 exec "${CLIENT}" -steamdeck -gamepadui "$@"
