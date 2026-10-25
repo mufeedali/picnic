@@ -1,0 +1,48 @@
+#!/bin/sh
+# Keeps the backlights out of the session's hands across a sleep. Steam fades the backlight
+# down when logind announces a sleep and back up from wherever it is on wake. Unless the
+# compositor turns the display off first (Plasma does, gamescope does not), the panel only goes
+# dark inside the kernel's display suspend, so both fades played on screen and the panel came
+# back from sleep at the dimmed level.
+#   lock    PrepareForSleep(true): blank the panel backlights at once, and take the session's
+#           write access to every backlight's brightness so a fade fails and the level stays
+#   unlock  sleep.d post (before logind tells the session it woke), PrepareForSleep(false) and
+#           service start: give write access back, and unblank a panel that is still lit, i.e.
+#           a sleep cancelled before the display suspended
+# Only backlights on the MIPI DSI bus are blanked: the panel driver switches them back on itself
+# when the display resumes, so nothing here writes to a panel that is off.
+s=/run/pocknix/backlight-lock
+
+dsi_on() {
+  for c in /sys/class/drm/card*-DSI-*; do
+    [ "$(cat "$c/dpms" 2>/dev/null)" = On ] && return 0
+  done
+  return 1
+}
+
+case "$1" in
+  lock)
+    mkdir -p /run/pocknix
+    for b in /sys/class/backlight/*; do
+      [ -e "$b/brightness" ] || continue
+      if [ -n "$(find "$b/brightness" -perm -g+w 2>/dev/null)" ] && chmod g-w "$b/brightness"; then
+        echo "w $b" >> "$s"
+      fi
+      case "$(readlink -f "$b/device/subsystem")" in */mipi-dsi) ;; *) continue ;; esac
+      if [ "$(cat "$b/bl_power")" = 0 ] && echo 4 > "$b/bl_power"; then
+        echo "p $b" >> "$s"
+      fi
+    done
+    ;;
+  unlock|post)
+    [ -e "$s" ] || exit 0
+    while read -r k b; do
+      case "$k" in
+        w) chmod g+w "$b/brightness" ;;
+        p) [ "$(cat "$b/bl_power")" = 4 ] && dsi_on && echo 0 > "$b/bl_power" ;;
+      esac
+    done < "$s"
+    rm -f "$s"
+    ;;
+esac
+exit 0

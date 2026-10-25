@@ -3,8 +3,8 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=33
-pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy and suspend guard, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy"
+pkgrel=34
+pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy and suspend guard, backlights held across sleep, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
@@ -22,6 +22,7 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'drain-log-pre' 'drain-log-post'
         'resume-timing-pre' 'resume-timing-post' 'pocknix-resume-wifi'
         'pocknix-pwrkey-guard' 'pocknix-pwrkey-guard.service' 'suspend-no-user-freeze.conf'
+        'pocknix-sleep-backlight'
         '20-pocknix-powerkey.conf'
         '90-pocknix-backlight.rules' '60-pocknix-controllers.rules'
         '10-pocknix-wheel'
@@ -44,7 +45,7 @@ sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -71,6 +72,8 @@ package() {
   install -Dm644 "${srcdir}/20-pocknix-powerkey.conf" \
     "${pkgdir}/usr/lib/systemd/logind.conf.d/20-pocknix-powerkey.conf"
   install -Dm755 "${srcdir}/pocknix-pwrkey-guard" "${pkgdir}/usr/lib/pocknix/pocknix-pwrkey-guard"
+  install -Dm755 "${srcdir}/pocknix-sleep-backlight" "${pkgdir}/usr/lib/pocknix/pocknix-sleep-backlight"
+  ln -sf ../../pocknix-sleep-backlight "${pkgdir}/usr/lib/pocknix/sleep.d/post/002-backlight"
   install -Dm644 "${srcdir}/pocknix-pwrkey-guard.service" \
     "${pkgdir}/usr/lib/systemd/system/pocknix-pwrkey-guard.service"
 
