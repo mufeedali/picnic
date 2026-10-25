@@ -1,0 +1,2 @@
+# iio-sensor-proxy only enables SSC light and compass by default.
+SUBSYSTEM=="misc", KERNEL=="fastrpc-adsp*", ENV{IIO_SENSOR_PROXY_TYPE}+="ssc-accel"
