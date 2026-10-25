@@ -1,0 +1,58 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] PCI: qcom: honour the endpoint's power-on latency before PERST# release
+
+qcom_pcie_perst_deassert() always sleeps PCIE_T_PVPERL_MS (100 ms), the
+CEM add-in card power-stable-to-PERST# time, on every host init and so on
+every system resume: the pwrctrl core powers the endpoint off in suspend
+and back on in host_init. A soldered-down endpoint can need far less. On
+the Retroid Pocket 6 the WCN7850's pwrctrl power-on already waits the
+chip's 50 ms power-up delay (pwrseq-qcom-wcn), then the 100 ms followed:
+PERST# was released 160 ms after WLAN_EN rose (gpio trace), almost all
+of the PCIe share of each resume. Qualcomm's downstream binding has
+qcom,ep-latency, the time to wait for the endpoint after power-on before
+releasing PERST#; the RP6's own Android device tree sets it to 10 ms.
+
+Read qcom,ep-latency from the controller node and sleep that instead of
+PCIE_T_PVPERL_MS when it is present. Without it nothing changes.
+---
+--- a/drivers/pci/controller/dwc/pcie-qcom.c
++++ b/drivers/pci/controller/dwc/pcie-qcom.c
+@@ -292,6 +292,7 @@
+ 	struct list_head ports;
+ 	struct gpio_desc *reset;
+ 	bool use_pm_opp;
++	unsigned int perst_delay_ms;
+ };
+ 
+ #define to_qcom_pcie(x)		dev_get_drvdata((x)->dev)
+@@ -317,8 +318,12 @@
+ 
+ static void qcom_pcie_perst_deassert(struct qcom_pcie *pcie)
+ {
+-	/* Ensure that PERST# has been asserted for at least 100 ms */
+-	msleep(PCIE_T_PVPERL_MS);
++	/*
++	 * Ensure that PERST# has been asserted for at least 100 ms after power
++	 * became stable, or for the endpoint's own power-on latency where the
++	 * board gives one (qcom,ep-latency).
++	 */
++	msleep(pcie->perst_delay_ms);
+ 	__qcom_pcie_perst_assert(pcie, false);
+ }
+ 
+@@ -2134,6 +2139,15 @@
+ 
+ 	pcie->cfg = pcie_cfg;
+ 
++	/*
++	 * qcom,ep-latency (ms, as in Qualcomm's downstream binding): how long a
++	 * soldered-down endpoint needs after power-on before PERST# is released.
++	 * Its pwrctrl power-on has already waited out the chip's own power-up
++	 * delay; without the property the CEM T_PVPERL applies.
++	 */
++	pcie->perst_delay_ms = PCIE_T_PVPERL_MS;
++	of_property_read_u32(dev->of_node, "qcom,ep-latency", &pcie->perst_delay_ms);
++
+ 	pcie->parf = devm_platform_ioremap_resource_byname(pdev, "parf");
+ 	if (IS_ERR(pcie->parf)) {
+ 		ret = PTR_ERR(pcie->parf);
