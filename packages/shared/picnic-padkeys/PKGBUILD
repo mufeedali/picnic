@@ -1,0 +1,33 @@
+# picnic-padkeys: the pad drives desktop apps and the Plasma shell as a keyboard (d-pad to
+# arrows, A to Enter, B to Escape, ...), and stays a pad for fullscreen windows, games and
+# frontends. A KWin script reports the focused window; picnic-padkeys lays its overlay over the
+# active InputPlumber profile or restores it. Off from the Pad keys quick setting
+# (picnic-padkeys off), gone with pacman -R picnic-padkeys.
+pkgname=picnic-padkeys
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="picnic pad keys: the controller drives desktop apps as a keyboard"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('inputplumber' 'kwin' 'python' 'python-gobject' 'python-yaml' 'systemd')
+optdepends=('plasma-mobile: the Pad keys quick setting')
+source=('picnic-padkeys' 'picnic-padkeys.service' 'org.picnic.PadKeys.service'
+        'padkeys-overlay.yaml')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/picnic-padkeys" "${pkgdir}/usr/bin/picnic-padkeys"
+  install -Dm644 "${srcdir}/picnic-padkeys.service" "${pkgdir}/usr/lib/systemd/user/picnic-padkeys.service"
+  install -Dm644 "${srcdir}/org.picnic.PadKeys.service" \
+    "${pkgdir}/usr/share/dbus-1/services/org.picnic.PadKeys.service"
+  install -Dm644 "${srcdir}/padkeys-overlay.yaml" "${pkgdir}/usr/share/picnic/padkeys-overlay.yaml"
+
+  local ks="${pkgdir}/usr/share/kwin/scripts/picnic-padkeys"
+  install -Dm644 "${startdir}/kwin-script/metadata.json" "${ks}/metadata.json"
+  install -Dm644 "${startdir}/kwin-script/contents/code/main.js" "${ks}/contents/code/main.js"
+
+  local qs="${pkgdir}/usr/share/plasma/quicksettings/org.picnic.quicksetting.padkeys"
+  install -Dm644 "${startdir}/quicksetting/metadata.json" "${qs}/metadata.json"
+  install -Dm644 "${startdir}/quicksetting/contents/ui/main.qml" "${qs}/contents/ui/main.qml"
+}

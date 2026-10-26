@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "me@mufeed.dev",
+                "Name": "Mufeed Ali"
+            }
+        ],
+        "Description": "Tells picnic-padkeys which window has focus, so the pad drives desktop apps as a keyboard",
+        "EnabledByDefault": true,
+        "Icon": "input-gamepad",
+        "Id": "picnic-padkeys",
+        "License": "GPL-2.0+",
+        "Name": "Picnic pad keys"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
