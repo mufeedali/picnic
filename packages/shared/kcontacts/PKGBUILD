@@ -1,0 +1,26 @@
+# kcontacts: Arch's build, not in the base; kpeople's dependency for kdeconnect.
+pkgname=kcontacts
+epoch=1
+pkgver=6.31.0
+pkgrel=1
+pkgdesc='Address book API for KDE'
+arch=('aarch64')
+url='https://develop.kde.org/products/frameworks/'
+license=('LGPL-2.0-only' 'LGPL-3.0-only')
+depends=('glibc' 'kcodecs' 'kconfig' 'ki18n' 'libstdc++' 'qt6-base')
+# Built against the base's frameworks and Qt: a base move must rebuild it, so -Syu stops on any other base lock.
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
+makedepends=('extra-cmake-modules' 'qt6-declarative' 'qt6-tools')
+optdepends=('qt6-declarative: QML bindings')
+groups=('kf6')
+source=("https://download.kde.org/stable/frameworks/${pkgver%.*}/${pkgname}-${pkgver}.tar.xz")
+sha256sums=('987bc7a1cb0d642ed2ef30a639621535ab18e825e45d526e18f1ca1e29a666d4')
+
+build() {
+  cmake -B build -S "${pkgname}-${pkgver}" -D BUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+}
