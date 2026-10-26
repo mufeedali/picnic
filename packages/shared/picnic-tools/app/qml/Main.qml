@@ -50,6 +50,32 @@ Kirigami.ApplicationWindow {
         return text.trim().split("\n").slice(-(lines || 4)).join("\n");
     }
 
+    // B on a controller with no dialog to close.
+    function goBack() {
+        pageStack.goBack();
+    }
+
+    // After a controller move: keep the focused control on screen.
+    function ensureFocusVisible() {
+        const item = activeFocusItem;
+        let ancestor = item ? item.parent : null;
+        while (ancestor && !(ancestor instanceof Flickable)) {
+            ancestor = ancestor.parent;
+        }
+        const flick = ancestor as Flickable;
+        if (!flick) {
+            return;
+        }
+        const margin = Kirigami.Units.gridUnit;
+        const top = item.mapToItem(flick.contentItem, 0, 0).y;
+        const bottom = top + item.height;
+        if (top - margin < flick.contentY) {
+            flick.contentY = Math.max(0, top - margin);
+        } else if (bottom + margin > flick.contentY + flick.height) {
+            flick.contentY = Math.min(flick.contentHeight - flick.height, bottom + margin - flick.height);
+        }
+    }
+
     Component {
         id: promptComponent
         Prompt {}
@@ -71,7 +97,6 @@ Kirigami.ApplicationWindow {
 
     // Back from another app or a log page: what it did may have changed any of this.
     onActiveChanged: if (active) {
-        picnic.refresh();
         pocknix.refresh();
     }
 

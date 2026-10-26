@@ -12,6 +12,13 @@ Kirigami.PromptDialog {
     standardButtons: okText ? Kirigami.Dialog.Cancel : Kirigami.Dialog.Ok
     customFooterActions: okText ? [okAction] : []
     onClosed: destroy()
+    // Focus starts on Cancel (OK for a message), so a controller's A never confirms by accident.
+    onOpened: {
+        const button = standardButton(okText ? Kirigami.Dialog.Cancel : Kirigami.Dialog.Ok);
+        if (button) {
+            button.forceActiveFocus(Qt.TabFocusReason);
+        }
+    }
 
     Kirigami.Action {
         id: okAction

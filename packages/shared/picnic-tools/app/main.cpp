@@ -8,6 +8,8 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
+#include "gamepad.h"
+
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
@@ -29,5 +31,17 @@ int main(int argc, char *argv[])
     engine.setInitialProperties({{QStringLiteral("startPage"),
                                   app.arguments().contains(QStringLiteral("--leds")) ? QStringLiteral("leds") : QString()}});
     engine.loadFromModule("org.picnic.tools", "Main");
-    return engine.rootObjects().isEmpty() ? 1 : app.exec();
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+
+    QObject *window = engine.rootObjects().first();
+    GamepadNavigator gamepad;
+    QObject::connect(&gamepad, &GamepadNavigator::backRequested, window, [window]() {
+        QMetaObject::invokeMethod(window, "goBack");
+    });
+    QObject::connect(&gamepad, &GamepadNavigator::focusMoved, window, [window]() {
+        QMetaObject::invokeMethod(window, "ensureFocusVisible");
+    });
+    return app.exec();
 }

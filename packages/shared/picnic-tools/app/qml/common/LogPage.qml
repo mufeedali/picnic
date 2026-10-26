@@ -16,6 +16,9 @@ Kirigami.Page {
 
     padding: 0
 
+    // Leaving would end the command half way (pacman included).
+    onBackRequested: (event) => event.accepted = task.running
+
     actions: [
         Kirigami.Action {
             text: i18n("Stop")

@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "gamepad.h"
+
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QWindow>
+
+#include <SDL3/SDL.h>
+
+namespace
+{
+constexpr int pollMs = 16;
+constexpr int firstRepeatMs = 400;
+constexpr int repeatMs = 120;
+// Half a stick's travel counts as a press.
+constexpr int stickThreshold = 16384;
+}
+
+GamepadNavigator::GamepadNavigator(QObject *parent)
+    : QObject(parent)
+{
+    // The app decides when to listen (only while it is the active one); SDL must not stop
+    // events for being in the background, nor take SIGTERM/SIGINT from Qt's normal exit.
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+    m_ready = SDL_Init(SDL_INIT_GAMEPAD);
+    if (!m_ready) {
+        qWarning("picnic-tools: no controller support: %s", SDL_GetError());
+        return;
+    }
+
+    m_poll.setInterval(pollMs);
+    connect(&m_poll, &QTimer::timeout, this, &GamepadNavigator::poll);
+    m_repeat.setSingleShot(true);
+    connect(&m_repeat, &QTimer::timeout, this, &GamepadNavigator::repeat);
+
+    // Polling only while active: no wakeups from a backgrounded app.
+    auto follow = [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive) {
+            m_poll.start();
+        } else {
+            m_poll.stop();
+            m_repeat.stop();
+            m_held = -1;
+        }
+    };
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, follow);
+    follow(QGuiApplication::applicationState());
+}
+
+GamepadNavigator::~GamepadNavigator()
+{
+    if (m_ready) {
+        SDL_Quit();
+    }
+}
+
+void GamepadNavigator::poll()
+{
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+        switch (event.type) {
+        case SDL_EVENT_GAMEPAD_ADDED:
+            SDL_OpenGamepad(event.gdevice.which);
+            break;
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+            const bool down = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+            switch (event.gbutton.button) {
+            case SDL_GAMEPAD_BUTTON_DPAD_UP:
+                press(int(Action::Previous), down);
+                break;
+            case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+                press(int(Action::Next), down);
+                break;
+            case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+                press(int(Action::Left), down);
+                break;
+            case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+                press(int(Action::Right), down);
+                break;
+            case SDL_GAMEPAD_BUTTON_SOUTH:
+                if (down) {
+                    trigger(Action::Activate);
+                }
+                break;
+            case SDL_GAMEPAD_BUTTON_EAST:
+                if (down) {
+                    trigger(Action::Back);
+                }
+                break;
+            }
+            break;
+        }
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+            const int value = event.gaxis.value;
+            const int dir = value > stickThreshold ? 1 : value < -stickThreshold ? -1 : 0;
+            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY && dir != m_stickY) {
+                if (m_stickY) {
+                    press(int(m_stickY > 0 ? Action::Next : Action::Previous), false);
+                }
+                m_stickY = dir;
+                if (dir) {
+                    press(int(dir > 0 ? Action::Next : Action::Previous), true);
+                }
+            } else if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX && dir != m_stickX) {
+                if (m_stickX) {
+                    press(int(m_stickX > 0 ? Action::Right : Action::Left), false);
+                }
+                m_stickX = dir;
+                if (dir) {
+                    press(int(dir > 0 ? Action::Right : Action::Left), true);
+                }
+            }
+            break;
+        }
+        }
+    }
+}
+
+// A held direction repeats, like a held arrow key.
+void GamepadNavigator::press(int direction, bool down)
+{
+    if (down) {
+        m_held = direction;
+        trigger(Action(direction));
+        m_repeat.start(firstRepeatMs);
+    } else if (m_held == direction) {
+        m_held = -1;
+        m_repeat.stop();
+    }
+}
+
+void GamepadNavigator::repeat()
+{
+    if (m_held >= 0) {
+        trigger(Action(m_held));
+        m_repeat.start(repeatMs);
+    }
+}
+
+void GamepadNavigator::trigger(Action action)
+{
+    switch (action) {
+    case Action::Previous:
+        sendKey(Qt::Key_Backtab, Qt::ShiftModifier);
+        Q_EMIT focusMoved();
+        break;
+    case Action::Next:
+        sendKey(Qt::Key_Tab);
+        Q_EMIT focusMoved();
+        break;
+    case Action::Left:
+        sendKey(Qt::Key_Left);
+        break;
+    case Action::Right:
+        sendKey(Qt::Key_Right);
+        break;
+    case Action::Activate:
+        sendKey(Qt::Key_Space);
+        break;
+    case Action::Back:
+        // Escape closes an open dialog or menu; with none, it is a page back.
+        if (!sendKey(Qt::Key_Escape)) {
+            Q_EMIT backRequested();
+        }
+        break;
+    }
+}
+
+// A press and release to the focused window; true when something took the press.
+bool GamepadNavigator::sendKey(int key, Qt::KeyboardModifiers modifiers)
+{
+    QWindow *window = QGuiApplication::focusWindow();
+    if (!window) {
+        return false;
+    }
+    QKeyEvent press(QEvent::KeyPress, key, modifiers);
+    QCoreApplication::sendEvent(window, &press);
+    QKeyEvent release(QEvent::KeyRelease, key, modifiers);
+    QCoreApplication::sendEvent(window, &release);
+    return press.isAccepted();
+}
