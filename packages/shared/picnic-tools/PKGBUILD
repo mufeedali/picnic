@@ -21,7 +21,9 @@ conflicts=('pocknix-tools')
 replaces=('pocknix-tools')
 # Built against the base's Qt and frameworks: a base move must rebuild it, so -Syu stops on any other base lock.
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
-makedepends=('cmake' 'extra-cmake-modules')
+# ./nodeps: depends= names Pocknix packages the build chroot need not have, so only these are
+# installed to build.
+makedepends=('cmake' 'extra-cmake-modules' 'kcoreaddons' 'ki18n' 'qt6-base' 'qt6-declarative')
 install=picnic-tools.install
 backup=('etc/ssh/sshd_config.d/10-pocknix-no-root-login.conf'
         'etc/samba/smb.conf')
