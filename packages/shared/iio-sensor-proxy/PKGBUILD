@@ -1,8 +1,8 @@
-# iio-sensor-proxy: Arch's build, finding sensors before taking its D-Bus name so slow SSC
+# iio-sensor-proxy: Arch's build, finding and opening sensors before taking its D-Bus name so slow SSC
 # discovery cannot strand early clients; shadows the base copy.
 pkgname=iio-sensor-proxy
 pkgver=3.9
-pkgrel=2
+pkgrel=3
 pkgdesc='IIO accelerometer sensor to input device proxy (sensors found before the D-Bus name is taken)'
 arch=('aarch64')
 url='https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/'
@@ -12,15 +12,15 @@ depends=('glib2' 'glibc' 'libgcc' 'libgudev' 'libssc' 'polkit')
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 makedepends=('git' 'meson')
 source=("git+https://gitlab.freedesktop.org/hadess/iio-sensor-proxy#tag=${pkgver}"
-        '0001-main-find-sensors-before-owning-the-D-Bus-name.patch')
+        '0001-main-find-and-open-sensors-before-owning-the-D-Bus-n.patch')
 sha256sums=('SKIP' 'SKIP')
 
 prepare() {
-  git -C "${pkgname}" apply "${srcdir}/0001-main-find-sensors-before-owning-the-D-Bus-name.patch"
+  git -C "${pkgname}" apply "${srcdir}/0001-main-find-and-open-sensors-before-owning-the-D-Bus-n.patch"
 }
 
 build() {
-  meson setup build "${pkgname}" --prefix=/usr --buildtype=plain \
+  meson setup build "${pkgname}" --prefix=/usr --libexecdir=lib --buildtype=plain \
     -Dsystemdsystemunitdir=/usr/lib/systemd/system \
     -Dudevrulesdir=/usr/lib/udev/rules.d \
     -Dsysconfdir=/usr/share \

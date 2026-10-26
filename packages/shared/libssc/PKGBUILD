@@ -1,0 +1,29 @@
+# libssc: Arch's build, subscribing to sensors without waking the CPU for each sample (each
+# wake aborts a suspend under way); shadows the base copy.
+pkgname=libssc
+pkgver=0.4.4
+pkgrel=2
+pkgdesc='Library for exposing Qualcomm Sensor Core sensors to Linux (non-wakeup delivery)'
+arch=('aarch64')
+url='https://libssc.dylanvanassche.be/'
+license=('GPL-3.0-or-later')
+depends=('glib2' 'glibc' 'libgcc' 'libqmi' 'libqrtr-glib' 'protobuf-c')
+# Shadows the base's build: a base move must rebuild it, so -Syu stops on any other base lock.
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
+makedepends=('git' 'meson' 'protobuf')
+source=("git+https://codeberg.org/DylanVanAssche/libssc#tag=v${pkgver}"
+        '0001-client-request-non-wakeup-delivery.patch')
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  git -C "${pkgname}" apply "${srcdir}/0001-client-request-non-wakeup-delivery.patch"
+}
+
+build() {
+  meson setup build "${pkgname}" --prefix=/usr --libexecdir=lib --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+}
