@@ -2,8 +2,8 @@
 # the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=6
-pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil, battery icon plugged in on AC)'
+pkgrel=7
+pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil, battery icon plugged in on AC, no floating rotate button)'
 arch=('aarch64')
 url='https://plasma-mobile.org/'
 license=('GPL-3.0-or-later')
@@ -23,8 +23,10 @@ optdepends=('bluedevil: Bluetooth management'
 source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
         '0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch'
         '0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch'
-        '0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch')
+        '0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch'
+        '0004-actionbuttons-no-floating-rotate-button.patch')
 sha256sums=('9b3faf56b9c1c3f1a03f4a8172855c330f1474858d994f456da635edb11d5eeb'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP')
@@ -33,6 +35,7 @@ prepare() {
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch"
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch"
   patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch"
+  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0004-actionbuttons-no-floating-rotate-button.patch"
 }
 
 build() {

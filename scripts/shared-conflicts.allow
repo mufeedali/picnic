@@ -8,6 +8,7 @@ pocknix-desktop-plasma-mobile :: conflicts=pocknix-desktop<0.1.0-27 :: files tha
 pocknix-session :: conflicts=pocknix-desktop<0.1.0-27 :: steamos-session-select lived in pocknix-desktop before the split
 picnic-powermenu :: conflicts=pocknix-powermenu :: the package was renamed from pocknix-powermenu, so the old name must go, one power menu at a time
 picnic-powermenu :: replaces=pocknix-powermenu :: pairs the conflicts= so -Syu makes the rename
+picnic-plasma-mobile :: conflicts=pocknix-desktop-plasma-mobile<0.1.0-9 :: the Stick LEDs tile that pocknix-desktop-plasma-mobile shipped before it moved here
 pocknix-base-lock :: replaces=mbedtls :: the base renamed mbedtls to mbedtls3 with no conflicts=, so the old copy must go
 pocknix-base-lock :: conflicts=mbedtls :: pairs the replaces= so the swap survives file collisions
 pocknix-base-lock :: replaces=gst-plugins-base<1.28.8 :: base 20261023 drops it, and its exact gstreamer pins would block every locked -Syu; versioned so rolling devices keep ALARM's

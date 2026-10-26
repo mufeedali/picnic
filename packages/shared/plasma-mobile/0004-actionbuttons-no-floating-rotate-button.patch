@@ -1,0 +1,21 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] actionbuttons: no floating rotate button
+
+With auto-rotate off, turning the device shows a floating rotate button in
+a screen corner for 10 s. In a fullscreen game or frontend that is held
+sideways on purpose it comes up on every turn. Drop it; a quick setting
+rotates the screen to match the device instead. The navigation panel's
+rotate action is left as it is.
+
+Drop when upstream lets the floating button be turned off.
+---
+--- a/components/mobileshell/qml/popups/actionbuttons/ActionButtonsProvider.qml
++++ b/components/mobileshell/qml/popups/actionbuttons/ActionButtonsProvider.qml
+@@ -16,6 +16,6 @@
+ QtObject {
+     id: component
+ 
+-    property var rotationButton: RotationButton {}
++    // No floating rotate button: rotating by hand is a quick setting instead.
+ }
+ 

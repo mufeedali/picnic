@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KPackage/GenericQML",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "me@mufeed.dev",
+                "Name": "Mufeed Ali"
+            }
+        ],
+        "Description": "Rotate the screen to match the device while auto-rotate is off",
+        "Icon": "object-rotate-right",
+        "Id": "org.picnic.quicksetting.rotate",
+        "License": "GPL-2.0+",
+        "Name": "Rotate"
+    }
+}

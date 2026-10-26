@@ -1,0 +1,21 @@
+# picnic-plasma-mobile: Picnic's Plasma Mobile quick settings (Rotate, Stick LEDs).
+pkgname=picnic-plasma-mobile
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="picnic quick settings for Plasma Mobile: rotate by hand, stick LEDs"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('plasma-mobile>=6.8.1-7')  # ours: no floating rotate button, the Rotate tile replaces it
+optdepends=('pocknix-decky: picnic-leds for the Stick LEDs quick setting (hidden without it)')
+# The Stick LEDs tile lived in pocknix-desktop-plasma-mobile up to -8.
+conflicts=('pocknix-desktop-plasma-mobile<0.1.0-9')
+
+package() {
+  local tile qs
+  for tile in rotate stickleds; do
+    qs="${pkgdir}/usr/share/plasma/quicksettings/org.picnic.quicksetting.${tile}"
+    install -Dm644 "${startdir}/${tile}-quicksetting/metadata.json" "${qs}/metadata.json"
+    install -Dm644 "${startdir}/${tile}-quicksetting/contents/ui/main.qml" "${qs}/contents/ui/main.qml"
+  done
+}
