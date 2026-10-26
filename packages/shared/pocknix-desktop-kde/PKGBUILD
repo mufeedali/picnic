@@ -15,7 +15,8 @@ depends=('bash'
          'kscreen'           # kscreen-doctor drives the rotated-DSI transform
          'plasma-nm'
          'bluedevil'
-         'picnic-powermenu')  # the power menu kept loaded
+         'picnic-powermenu'   # the power menu kept loaded
+         'picnic-tools')      # the settings app, in place of pocknix-tools' kdialog menu
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 # kwinrc lived in pocknix-desktop-plasma up to -2.
 conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-3')

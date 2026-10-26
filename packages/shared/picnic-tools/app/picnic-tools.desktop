@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Picnic Tools
+Comment=Remote access, file sharing, snapshots, emulation and device settings
+Exec=picnic-tools
+Icon=preferences-system
+Categories=Settings;System;
+X-KDE-FormFactor=desktop;tablet;handset;

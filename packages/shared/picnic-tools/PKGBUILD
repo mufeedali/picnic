@@ -1,0 +1,26 @@
+# picnic-tools: the Kirigami front end for Pocknix's maintenance CLIs (pocknix-tools' own
+# kdialog menu is not installed) and Picnic's device settings. app/qml/pocknix holds what Pocknix
+# Tools did, app/qml/picnic what only Picnic has.
+pkgname=picnic-tools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="picnic tools: remote access, file sharing, snapshots, emulation and device settings"
+arch=('aarch64')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('pocknix-tools>=0.1.0-26'   # the CLIs it drives; -26 stops shipping the kdialog menu
+         'glibc' 'kcoreaddons' 'ki18n' 'kirigami' 'kirigami-addons' 'libstdc++' 'polkit'
+         'qqc2-desktop-style' 'qt6-base' 'qt6-declarative'
+         'util-linux')               # script: prompts of the CLIs that ask for typed confirmation
+# Built against the base's Qt and frameworks: a base move must rebuild it, so -Syu stops on any other base lock.
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
+makedepends=('cmake' 'extra-cmake-modules')
+
+build() {
+  cmake -B build -S "${startdir}/app" -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+}

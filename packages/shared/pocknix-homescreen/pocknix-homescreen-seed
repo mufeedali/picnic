@@ -22,7 +22,7 @@ DOCK = [
     "org.mozilla.firefox.desktop",
     "org.kde.dolphin.desktop",
     "org.kde.mobile.plasmasettings.desktop",
-    "pocknix-tools.desktop",
+    "picnic-tools.desktop",
     "return-to-gamemode.desktop",
 ]
 
