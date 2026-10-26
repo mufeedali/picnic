@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.picnic.PadKeys
-Exec=/usr/bin/picnic-padkeys daemon
-SystemdService=picnic-padkeys.service
