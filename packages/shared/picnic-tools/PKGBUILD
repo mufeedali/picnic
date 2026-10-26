@@ -5,7 +5,7 @@
 # to package() by hand.
 pkgname=picnic-tools
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="picnic tools: remote access, file sharing, snapshots, emulation and device settings, with Pocknix's maintenance CLIs"
 arch=('aarch64')
 url="https://github.com/shuuri-labs/pocknix-os"
