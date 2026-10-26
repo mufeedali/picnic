@@ -4,6 +4,7 @@ import QtQuick
 
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.mobileshell.quicksettingsplugin as QS
+import org.kde.plasma.private.mobileshell.state as MobileShellState
 
 QS.QuickSetting {
     id: root
@@ -25,9 +26,10 @@ QS.QuickSetting {
         runner.connectSource(command + " # " + serial);
     }
 
+    // The state shown is the state asked for: a stale tile must not flip the rings the other way.
     function toggle() {
         enabled = !enabled;
-        run("pkexec /usr/bin/picnic-leds toggle");
+        run("pkexec /usr/bin/picnic-leds " + (enabled ? "on" : "off"));
     }
 
     Component.onCompleted: run("picnic-leds status")
@@ -52,11 +54,14 @@ QS.QuickSetting {
         }
     }
 
-    // Picks up changes made elsewhere; cat is cheaper than picnic-leds once availability is known.
-    Timer {
-        interval: 15000
-        repeat: true
-        running: root.available
-        onTriggered: root.run(root.statusKnown ? "cat /etc/pocknix/led.json" : "picnic-leds status")
+    // Changes made elsewhere (Picnic Tools, Pocknix Control) show the next time the drawer opens.
+    Connections {
+        target: MobileShellState.ShellDBusClient
+
+        function onIsActionDrawerOpenChanged() {
+            if (MobileShellState.ShellDBusClient.isActionDrawerOpen) {
+                root.run(root.statusKnown ? "cat /etc/pocknix/led.json" : "picnic-leds status");
+            }
+        }
     }
 }

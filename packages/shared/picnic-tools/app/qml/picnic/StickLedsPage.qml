@@ -12,36 +12,16 @@ FormCard.FormCardPage {
 
     title: i18n("Stick LEDs")
 
-    property var leds: ({available: false, enabled: false, left: {r: 0, g: 0, b: 0, brightness: 0}})
+    readonly property var leds: Leds.state
     readonly property color colour: Qt.rgba(leds.left.r / 255, leds.left.g / 255, leds.left.b / 255, 1)
     readonly property var presets: ["#ffffff", "#ff2020", "#ff8000", "#ffd000", "#20ff40", "#00c0ff",
                                     "#2040ff", "#a020ff", "#ff40c0"]
 
-    // Every change goes through picnic-leds, which prints the settings it leaves.
-    function set(args) {
-        Shell.run(["pkexec", "/usr/bin/picnic-leds"].concat(args), (code, out) => {
-            if (code !== 0) {
-                applicationWindow().showPassiveNotification(i18n("Could not change the stick LEDs."));
-                return;
-            }
-            leds = JSON.parse(out);
-            // Picking a colour or brightness means wanting to see it.
-            if (!leds.enabled && args[0] !== "off") {
-                set(["on"]);
-            }
-        });
-    }
-
     function pick(c) {
-        set(["colour", c.toString().slice(1, 7)]);
+        Leds.set(["colour", c.toString().slice(1, 7)]);
     }
 
-    Component.onCompleted: Shell.run(["picnic-leds", "status"], (code, out) => {
-        try {
-            leds = JSON.parse(out);
-        } catch (e) {
-        }
-    })
+    Component.onCompleted: Leds.refresh()
 
     FormCard.FormCard {
         Layout.topMargin: Kirigami.Units.largeSpacing
@@ -51,7 +31,7 @@ FormCard.FormCardPage {
             checked: page.leds.enabled
             onToggled: {
                 checked = Qt.binding(() => page.leds.enabled);
-                page.set([page.leds.enabled ? "off" : "on"]);
+                Leds.set([page.leds.enabled ? "off" : "on"]);
             }
         }
     }
@@ -109,9 +89,28 @@ FormCard.FormCardPage {
                     to: 100
                     stepSize: 5
                     value: Math.round(page.leds.left.brightness * 100 / 255)
-                    // Applied when let go: each change is a privileged write.
+                    // Each change is a privileged write: applied once a drag ends or the arrow
+                    // presses pause; the saved value then takes the slider back over.
+                    onMoved: if (!pressed) {
+                        apply.restart();
+                    }
                     onPressedChanged: if (!pressed) {
-                        page.set(["brightness", String(Math.round(value * 255 / 100))]);
+                        apply.restart();
+                    }
+
+                    Timer {
+                        id: apply
+                        interval: 400
+                        onTriggered: Leds.set(["brightness", String(Math.round(slider.value * 255 / 100))])
+                    }
+
+                    Connections {
+                        target: Leds
+                        function onStateChanged() {
+                            if (!slider.pressed && !apply.running) {
+                                slider.value = Qt.binding(() => Math.round(page.leds.left.brightness * 100 / 255));
+                            }
+                        }
                     }
                 }
                 QQC2.Label {

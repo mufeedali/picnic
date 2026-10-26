@@ -35,8 +35,8 @@ QS.QuickSetting {
     Connections {
         target: MobileShellState.ShellDBusClient
 
-        function onIsActionDrawerOpenChanged(visible) {
-            if (!visible && root.rotateRequested) {
+        function onIsActionDrawerOpenChanged() {
+            if (!MobileShellState.ShellDBusClient.isActionDrawerOpen && root.rotateRequested) {
                 root.rotateRequested = false;
                 RotationPlugin.RotationUtil.rotateToSuggestedRotation();
             }
