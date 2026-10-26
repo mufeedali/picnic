@@ -15,8 +15,7 @@ depends=('dbus' 'glib2' 'glibc' 'kconfig' 'kcoreaddons' 'kcrash' 'kdbusaddons' '
 # Links Qt's private GUI API: a base move must rebuild it, so -Syu stops on any other base lock.
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 makedepends=('extra-cmake-modules' 'kpackage' 'wayland-protocols')
-optdepends=('qt6-tools: for some runcommand plugin actions'
-            'sshfs: remote filesystem browser')
+optdepends=('qt6-tools: for some runcommand plugin actions')
 groups=('kde-applications' 'kde-network')
 source=("https://download.kde.org/stable/release-service/${pkgver}/src/${pkgname}-kde-${pkgver}.tar.xz")
 sha256sums=('efd9d58deea6857f18d0c77c8bc68192839a83e4d4a518fc829a725459a3dba5')
