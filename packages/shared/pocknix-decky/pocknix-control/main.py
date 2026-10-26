@@ -28,8 +28,9 @@ class Plugin:
         await asyncio.to_thread(sync_touch, self._running_appid)
 
     async def _unload(self):
-        await asyncio.to_thread(calibration.cancel)
-        await asyncio.to_thread(sync_touch, None)
+        # Direct calls: during Decky's shutdown an awaited to_thread spins until its 5 s kill.
+        calibration.cancel()
+        sync_touch(None)
 
     async def game_lifetime(self, appid, running):
         appid = str(appid or "")
