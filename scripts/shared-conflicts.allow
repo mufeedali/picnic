@@ -9,6 +9,8 @@ pocknix-session :: conflicts=pocknix-desktop<0.1.0-27 :: steamos-session-select 
 picnic-powermenu :: conflicts=pocknix-powermenu :: the package was renamed from pocknix-powermenu, so the old name must go, one power menu at a time
 picnic-powermenu :: replaces=pocknix-powermenu :: pairs the conflicts= so -Syu makes the rename
 picnic-plasma-mobile :: conflicts=pocknix-desktop-plasma-mobile<0.1.0-9 :: the Stick LEDs tile that pocknix-desktop-plasma-mobile shipped before it moved here
+picnic-tools :: conflicts=pocknix-tools :: ships pocknix-tools' CLIs and rules with this app in place of its kdialog menu, so one of the two at a time
+picnic-tools :: replaces=pocknix-tools :: pairs the conflicts= so -Syu swaps pocknix-tools for it
 picnic-tools :: conflicts=pocknix-base-lock<20261023.1 :: built against base 20261023.1's Qt and frameworks: an older or newer base must rebuild it first, so -Syu stops on a base move
 picnic-tools :: conflicts=pocknix-base-lock>20261023.1 :: pairs the < row
 pocknix-base-lock :: replaces=mbedtls :: the base renamed mbedtls to mbedtls3 with no conflicts=, so the old copy must go

@@ -1,20 +1,30 @@
-# picnic-tools: the Kirigami front end for Pocknix's maintenance CLIs (pocknix-tools' own
-# kdialog menu is not installed) and Picnic's device settings. app/qml/pocknix holds what Pocknix
-# Tools did, app/qml/picnic what only Picnic has.
+# picnic-tools: the Kirigami settings app (app/) and the Pocknix maintenance CLIs it drives
+# (pocknix/), which Pocknix ships as pocknix-tools with a kdialog menu. app/qml/pocknix holds
+# what Pocknix Tools did, app/qml/picnic what only Picnic has. pocknix/ keeps upstream's files
+# under git mv, so their changes merge; a change to upstream's pocknix-tools PKGBUILD is ported
+# to package() by hand.
 pkgname=picnic-tools
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="picnic tools: remote access, file sharing, snapshots, emulation and device settings"
+pkgdesc="picnic tools: remote access, file sharing, snapshots, emulation and device settings, with Pocknix's maintenance CLIs"
 arch=('aarch64')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
-depends=('pocknix-tools>=0.1.0-26'   # the CLIs it drives; -26 stops shipping the kdialog menu
+depends=('pocknix-snapshots' 'pocknix-base'
+         'kdialog'                   # pocknix-installer-gui
          'glibc' 'kcoreaddons' 'ki18n' 'kirigami' 'kirigami-addons' 'libstdc++' 'polkit'
          'qqc2-desktop-style' 'qt6-base' 'qt6-declarative'
          'util-linux')               # script: prompts of the CLIs that ask for typed confirmation
+# Takes over pocknix-tools: same CLIs and rules, this app instead of its menu.
+provides=('pocknix-tools')
+conflicts=('pocknix-tools')
+replaces=('pocknix-tools')
 # Built against the base's Qt and frameworks: a base move must rebuild it, so -Syu stops on any other base lock.
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 makedepends=('cmake' 'extra-cmake-modules')
+install=picnic-tools.install
+backup=('etc/ssh/sshd_config.d/10-pocknix-no-root-login.conf'
+        'etc/samba/smb.conf')
 
 build() {
   cmake -B build -S "${startdir}/app" -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release
@@ -23,4 +33,36 @@ build() {
 
 package() {
   DESTDIR="${pkgdir}" cmake --install build
+
+  # From here on: pocknix-tools' package(), less its kdialog menu.
+  local s="${startdir}/pocknix"
+  install -Dm755 "${s}/pocknix-installer-gui" "${pkgdir}/usr/bin/pocknix-installer-gui"
+  install -Dm755 "${s}/pocknix-install-internal" "${pkgdir}/usr/bin/pocknix-install-internal"
+  install -Dm755 "${s}/pocknix-uninstall-internal" "${pkgdir}/usr/bin/pocknix-uninstall-internal"
+  # ROCKNIX->POCKNIX boot-partition migration, statically enabled via wants symlink
+  install -Dm755 "${s}/pocknix-internal-boot-rename" "${pkgdir}/usr/bin/pocknix-internal-boot-rename"
+  install -Dm644 "${s}/pocknix-internal-boot-rename.service" \
+    "${pkgdir}/usr/lib/systemd/system/pocknix-internal-boot-rename.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/local-fs.target.wants"
+  ln -s ../pocknix-internal-boot-rename.service \
+    "${pkgdir}/usr/lib/systemd/system/local-fs.target.wants/pocknix-internal-boot-rename.service"
+  install -Dm644 "${s}/54-pocknix-installer.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/54-pocknix-installer.rules"
+  install -Dm755 "${s}/pocknix-ssh" "${pkgdir}/usr/bin/pocknix-ssh"
+  install -Dm644 "${s}/53-pocknix-ssh.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/53-pocknix-ssh.rules"
+  install -Dm644 "${s}/10-pocknix-no-root-login.conf" \
+    "${pkgdir}/etc/ssh/sshd_config.d/10-pocknix-no-root-login.conf"
+
+  install -Dm755 "${s}/pocknix-share" "${pkgdir}/usr/bin/pocknix-share"
+  install -Dm644 "${s}/55-pocknix-share.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/55-pocknix-share.rules"
+  # samba ships no default smb.conf (only empty /etc/samba), so this is the whole config
+  install -Dm644 "${s}/smb.conf" "${pkgdir}/etc/samba/smb.conf"
+  install -Dm644 "${s}/pocknix-smb.service" \
+    "${pkgdir}/etc/avahi/services/pocknix-smb.service"
+
+  install -Dm755 "${s}/pocknix-layer" "${pkgdir}/usr/bin/pocknix-layer"
+  install -Dm644 "${s}/56-pocknix-layer.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/56-pocknix-layer.rules"
 }
