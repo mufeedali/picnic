@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=38
+pkgrel=39
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy and suspend guard, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump storage cap"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -19,7 +19,7 @@ install=pocknix-bsp-common.install
 backup=('etc/security/limits.d/60-pocknix-deck.conf')
 source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'drain-log-pre' 'drain-log-post'
-        'pocknix-pwrkey-guard' 'pocknix-pwrkey-guard.service' 'suspend-no-user-freeze.conf'
+        'picnic-pwrkey-guard' 'picnic-pwrkey-guard.service' 'suspend-no-user-freeze.conf'
         '20-pocknix-powerkey.conf' '50-pocknix-coredump.conf'
         '90-pocknix-backlight.rules' '60-pocknix-controllers.rules'
         '10-pocknix-wheel'
@@ -59,13 +59,13 @@ package() {
     "${pkgdir}/usr/lib/pocknix/sleep.d/post/004-drain-log"
 
   install -Dm644 "${srcdir}/suspend-no-user-freeze.conf" \
-    "${pkgdir}/usr/lib/systemd/system/systemd-suspend.service.d/10-pocknix-no-user-freeze.conf"
+    "${pkgdir}/usr/lib/systemd/system/systemd-suspend.service.d/10-picnic-no-user-freeze.conf"
 
   install -Dm644 "${srcdir}/20-pocknix-powerkey.conf" \
     "${pkgdir}/usr/lib/systemd/logind.conf.d/20-pocknix-powerkey.conf"
-  install -Dm755 "${srcdir}/pocknix-pwrkey-guard" "${pkgdir}/usr/lib/pocknix/pocknix-pwrkey-guard"
-  install -Dm644 "${srcdir}/pocknix-pwrkey-guard.service" \
-    "${pkgdir}/usr/lib/systemd/system/pocknix-pwrkey-guard.service"
+  install -Dm755 "${srcdir}/picnic-pwrkey-guard" "${pkgdir}/usr/lib/pocknix/picnic-pwrkey-guard"
+  install -Dm644 "${srcdir}/picnic-pwrkey-guard.service" \
+    "${pkgdir}/usr/lib/systemd/system/picnic-pwrkey-guard.service"
   install -Dm644 "${srcdir}/50-pocknix-coredump.conf" \
     "${pkgdir}/usr/lib/systemd/coredump.conf.d/50-pocknix-coredump.conf"
 
@@ -130,8 +130,8 @@ package() {
   install -Dm755 "${srcdir}/pocknix-rt-ladder" "${pkgdir}/usr/lib/pocknix/pocknix-rt-ladder"
   install -Dm644 "${srcdir}/pocknix-rt-ladder.service" "${pkgdir}/usr/lib/systemd/system/pocknix-rt-ladder.service"
   ln -sf "../pocknix-rt-ladder.service" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-rt-ladder.service"
-  ln -sf "../pocknix-pwrkey-guard.service" \
-    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-pwrkey-guard.service"
+  ln -sf "../picnic-pwrkey-guard.service" \
+    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/picnic-pwrkey-guard.service"
   install -Dm644 "${srcdir}/rtkit-limits.conf" \
     "${pkgdir}/usr/lib/systemd/system/rtkit-daemon.service.d/10-pocknix-limits.conf"
   install -Dm644 "${srcdir}/60-pocknix-deck.conf" "${pkgdir}/etc/security/limits.d/60-pocknix-deck.conf"

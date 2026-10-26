@@ -21,5 +21,5 @@ entry with the thing.
 
 ## Not scaffolding, listed so nobody hunts for it
 
-- `pm8941-pwrkey` `suspend_guard` sysfs attribute (patch 1100) and `pocknix-pwrkey-guard.service`: the double-press cancel, a feature.
+- `pm8941-pwrkey` `suspend_guard` sysfs attribute (patch 1100) and `picnic-pwrkey-guard.service`: the double-press cancel, a feature.
 - `panel_visionox_vtdr6130_cog.dimming` module parameter (patch 1103): the runtime off switch for panel dimming, a feature.

@@ -1,10 +1,10 @@
 [Unit]
-Description=pocknix: stick LEDs from the saved settings
+Description=picnic: stick LEDs from the saved settings
 ConditionPathExists=/etc/pocknix/led.json
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/pocknix-leds apply
+ExecStart=/usr/bin/picnic-leds apply
 
 [Install]
 WantedBy=multi-user.target

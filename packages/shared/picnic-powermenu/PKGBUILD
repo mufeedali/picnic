@@ -1,0 +1,30 @@
+# picnic-powermenu: keeps Plasma's power menu loaded, so a long press shows it at once instead of
+# after the greeter's ~1 s cold start. The long-press buzz lives in powerdevil (0002).
+pkgname=picnic-powermenu
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="picnic power menu: Plasma's logout prompt kept loaded"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('plasma-workspace'   # ships ksmserver-logout-greeter, the menu kept loaded
+         'dbus-broker'        # the override relies on its first-found-wins service directories
+         'systemd')
+# Renamed from pocknix-powermenu: replaces= uninstalls the old name on -Syu, conflicts= pairs it.
+conflicts=('pocknix-powermenu')
+replaces=('pocknix-powermenu')
+source=('picnic-powermenu.service' 'org.kde.LogoutPrompt.service'
+        '50-picnic-session-overrides.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 "${srcdir}/picnic-powermenu.service" \
+    "${pkgdir}/usr/lib/systemd/user/picnic-powermenu.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants"
+  ln -s ../picnic-powermenu.service \
+    "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants/picnic-powermenu.service"
+  install -Dm644 "${srcdir}/org.kde.LogoutPrompt.service" \
+    "${pkgdir}/usr/share/picnic/session-overrides/dbus-1/services/org.kde.LogoutPrompt.service"
+  install -Dm644 "${srcdir}/50-picnic-session-overrides.conf" \
+    "${pkgdir}/usr/lib/environment.d/50-picnic-session-overrides.conf"
+}

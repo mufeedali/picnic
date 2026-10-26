@@ -1,0 +1,5 @@
+# Activate the kept-loaded picnic-powermenu.service instead of a cold copy.
+[D-BUS Service]
+Name=org.kde.LogoutPrompt
+Exec=/usr/lib/ksmserver-logout-greeter
+SystemdService=picnic-powermenu.service

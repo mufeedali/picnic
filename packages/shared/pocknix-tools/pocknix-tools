@@ -299,10 +299,10 @@ do_mode() {
   esac
 }
 
-# "<on|off> <#rrggbb> <0-255>" from pocknix-leds, or "-" without stick LEDs.
+# "<on|off> <#rrggbb> <0-255>" from picnic-leds, or "-" without stick LEDs.
 leds_state() {
-  command -v pocknix-leds >/dev/null 2>&1 || { echo -; return; }
-  pocknix-leds status 2>/dev/null | python3 -I -c '
+  command -v picnic-leds >/dev/null 2>&1 || { echo -; return; }
+  picnic-leds status 2>/dev/null | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
 l = d["left"]
@@ -310,7 +310,7 @@ print("-" if not d.get("available") else "on" if d["enabled"] else "off",
       "#%02x%02x%02x" % (l["r"], l["g"], l["b"]), l["brightness"])' 2>/dev/null || echo -
 }
 
-leds_run() { pkexec /usr/bin/pocknix-leds "$@" >/dev/null || gui_err "Could not change the stick LEDs."; }
+leds_run() { pkexec /usr/bin/picnic-leds "$@" >/dev/null || gui_err "Could not change the stick LEDs."; }
 
 do_leds() {
   local state colour level choice pick pct p items

@@ -2,7 +2,7 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-kde
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="pocknix KDE defaults shared by the Plasma desktop flavours"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -15,7 +15,7 @@ depends=('bash'
          'kscreen'           # kscreen-doctor drives the rotated-DSI transform
          'plasma-nm'
          'bluedevil'
-         'pocknix-powermenu')  # the power menu kept loaded
+         'picnic-powermenu')  # the power menu kept loaded
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 # kwinrc lived in pocknix-desktop-plasma up to -2.
 conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-3')
@@ -35,7 +35,7 @@ package() {
   install -Dm644 "${srcdir}/ksplashrc"                "${pkgdir}/etc/xdg/ksplashrc"
   install -Dm644 "${srcdir}/powerdevilrc"             "${pkgdir}/etc/xdg/powerdevilrc"
   install -Dm644 "${srcdir}/powerdevil-no-ddcutil.conf" \
-    "${pkgdir}/usr/lib/systemd/user/plasma-powerdevil.service.d/10-pocknix-no-ddcutil.conf"
+    "${pkgdir}/usr/lib/systemd/user/plasma-powerdevil.service.d/10-picnic-no-ddcutil.conf"
   install -Dm644 "${srcdir}/kscreenlockerrc"          "${pkgdir}/etc/xdg/kscreenlockerrc"
   install -Dm644 "${srcdir}/kwinrc"                   "${pkgdir}/etc/xdg/kwinrc"
   install -Dm644 "${srcdir}/baloofilerc"              "${pkgdir}/etc/xdg/baloofilerc"

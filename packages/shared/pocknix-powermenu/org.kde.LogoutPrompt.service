@@ -1,5 +1,0 @@
-# Activate the kept-loaded pocknix-powermenu.service instead of a cold copy.
-[D-BUS Service]
-Name=org.kde.LogoutPrompt
-Exec=/usr/lib/ksmserver-logout-greeter
-SystemdService=pocknix-powermenu.service

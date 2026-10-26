@@ -123,8 +123,13 @@ setup_chroot() {
 
   # The qemu-readdir-errno.c shim for CMake under qemu-user. Appended to LD_PRELOAD, not assigned,
   # so fakeroot's library survives makepkg re-sourcing makepkg.conf.
-  local shim_src=/usr/local/src/pocknix/qemu-readdir-errno.c shim=/usr/local/lib/pocknix-qemu-readdir-errno.so
-  sed -i '/^# pocknix: qemu readdir shim/,+1d' "${BROOT}/etc/makepkg.conf"
+  local shim_src=/usr/local/src/picnic/qemu-readdir-errno.c shim=/usr/local/lib/picnic-qemu-readdir-errno.so
+  # Either name: a chroot built before the rename still carries the pocknix stanza and its library.
+  sed -i -e '/^# pocknix: qemu readdir shim/,+1d' -e '/^# picnic: qemu readdir shim/,+1d' \
+    "${BROOT}/etc/makepkg.conf"
+  rm -f "${BROOT}/usr/local/lib/pocknix-qemu-readdir-errno.so" \
+        "${BROOT}/usr/local/src/pocknix/qemu-readdir-errno.c"
+  rmdir "${BROOT}/usr/local/src/pocknix" 2>/dev/null || true
   if [ "$(uname -m)" = "aarch64" ]; then
     rm -f "${BROOT}${shim}" "${BROOT}${shim_src}"
   else
@@ -134,7 +139,7 @@ setup_chroot() {
       chroot "${BROOT}" gcc -shared -fPIC -O2 -o "${shim}" "${shim_src}" -ldl \
         || die "could not build the qemu readdir shim for CMake in the build chroot"
     fi
-    printf '# pocknix: qemu readdir shim, see %s\ncase ":${LD_PRELOAD}:" in *:%s:*) ;; *) export LD_PRELOAD="${LD_PRELOAD:+${LD_PRELOAD}:}%s" ;; esac\n' \
+    printf '# picnic: qemu readdir shim, see %s\ncase ":${LD_PRELOAD}:" in *:%s:*) ;; *) export LD_PRELOAD="${LD_PRELOAD:+${LD_PRELOAD}:}%s" ;; esac\n' \
       "${shim_src}" "${shim}" "${shim}" >> "${BROOT}/etc/makepkg.conf"
   fi
 

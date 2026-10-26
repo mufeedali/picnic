@@ -27,5 +27,5 @@ def ssc_up():
 deadline = time.monotonic() + (float(sys.argv[1]) if len(sys.argv) > 1 else 60)
 while not ssc_up():
     if time.monotonic() > deadline:
-        sys.exit("pocknix-ssc-wait: sensor core did not come up")
+        sys.exit("picnic-ssc-wait: sensor core did not come up")
     time.sleep(0.5)

@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# mymods.sh — build and install this branch's committed changes as a [mymods] repo above [pocknix].
+# picnic.sh — build and install this branch's committed changes as a [picnic] repo above [pocknix].
 #
-#   scripts/mymods.sh list                 changed packages and versions
-#   scripts/mymods.sh build                build them (pin-only changes are repackaged, see repin)
-#   scripts/mymods.sh repo <dir>           make <dir> the `mymods` repo from build/localrepo
-#   scripts/mymods.sh install <user@host> <dir>
-#                                          copy <dir> to the device, add [mymods], pacman -Syu
+#   scripts/picnic.sh list                     changed packages and versions
+#   scripts/picnic.sh build                    build them (pin-only changes are repackaged, see repin)
+#   scripts/picnic.sh repo <dir>               make <dir> the `picnic` repo from build/localrepo
+#   scripts/picnic.sh install <user@host> <dir>
+#                                              copy <dir> to the device, add [picnic], pacman -Syu
 #
-# MYMODS_BASE is the base ref (default upstream/main).
+# PICNIC_BASE is the base ref (default upstream/main).
+
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
-BASE="${MYMODS_BASE:-upstream/main}"
-REPO_NAME=mymods
+BASE="${PICNIC_BASE:-upstream/main}"
+REPO_NAME=picnic
 
 # Package dirs touched since the base; the kernel tree maps to the kernel package's dir.
 changed_dirs() {
@@ -56,7 +57,7 @@ kernel_stamp() {
 }
 
 # Whether "<name> <version> <repo>" is already built at exactly that version. Every change here is
-# a commit with a version bump, so a match is the same build (MYMODS_FORCE=1 rebuilds anyway).
+# a commit with a version bump, so a match is the same build (PICNIC_FORCE=1 rebuilds anyway).
 built() { [ -n "$(find "$3" -maxdepth 1 -name "$1-$2-*.pkg.tar.*" ! -name '*.sig' -print -quit)" ]; }
 
 # A base move that only changes a shadow package's pin and pkgrel repackages its last build
@@ -127,12 +128,12 @@ repin() {
 }
 
 cmd_build() {
-  local names stamp stampfile="${KERNEL_BUILD_DIR}/out/mymods-stamp" name ver repo d stage f
+  local names stamp stampfile="${KERNEL_BUILD_DIR}/out/picnic-stamp" name ver repo d stage f
   [ -n "$(packages)" ] || die "nothing differs from ${BASE}"
   stage="$(mktemp -d)"
   while read -r d; do
     read -r name ver repo < <(describe "${d}") || continue
-    [ "${repo}" = "${LOCALREPO_SHARED_DIR}" ] && [ "${MYMODS_FORCE:-0}" != 1 ] || continue
+    [ "${repo}" = "${LOCALREPO_SHARED_DIR}" ] && [ "${PICNIC_FORCE:-0}" != 1 ] || continue
     built "${name}" "${ver}" "${repo}" || repin "${name}" "${ver}" "${repo}" "${d}" "${stage}" || true
   done < <(changed_dirs)
   if [ -n "$(ls "${stage}")" ]; then
@@ -145,7 +146,7 @@ cmd_build() {
   fi
   rm -rf "${stage}"
   names="$(packages | while read -r name ver repo; do
-             if [ "${MYMODS_FORCE:-0}" = 1 ] || ! built "${name}" "${ver}" "${repo}"; then echo "${name}"
+             if [ "${PICNIC_FORCE:-0}" = 1 ] || ! built "${name}" "${ver}" "${repo}"; then echo "${name}"
              else ok "${name} ${ver}: already built" >&2; fi
            done | paste -sd' ')"
   [ -n "${names}" ] || { ok "everything is already built"; return 0; }
@@ -165,13 +166,13 @@ cmd_build() {
 }
 
 cmd_repo() {
-  local out="${1:?usage: mymods.sh repo <dir>}" name ver repo f
+  local out="${1:?usage: picnic.sh repo <dir>}" name ver repo f
   need_tool repo-add
   mkdir -p "${out}"
   rm -f "${out}"/*.pkg.tar.* "${out}/${REPO_NAME}".db* "${out}/${REPO_NAME}".files*
   while read -r name ver repo; do
     f="$(find "${repo}" -maxdepth 1 -name "${name}-${ver}-*.pkg.tar.*" ! -name '*.sig' | head -1)"
-    [ -n "${f}" ] || die "${name} ${ver} is not built in ${repo} (run: mymods.sh build)"
+    [ -n "${f}" ] || die "${name} ${ver} is not built in ${repo} (run: picnic.sh build)"
     cp "${f}" "${out}/"
     ok "${name} ${ver}"
   done < <(packages)
@@ -180,8 +181,8 @@ cmd_repo() {
 }
 
 cmd_install() {
-  local host="${1:?usage: mymods.sh install <user@host> <dir>}" dir="${2:?usage: mymods.sh install <user@host> <dir>}"
-  [ -f "${dir}/${REPO_NAME}.db.tar.gz" ] || die "no ${REPO_NAME} repo in ${dir} (run: mymods.sh repo ${dir})"
+  local host="${1:?usage: picnic.sh install <user@host> <dir>}" dir="${2:?usage: picnic.sh install <user@host> <dir>}"
+  [ -f "${dir}/${REPO_NAME}.db.tar.gz" ] || die "no ${REPO_NAME} repo in ${dir} (run: picnic.sh repo ${dir})"
   rsync -aL --delete "${dir}/" "${host}:/tmp/${REPO_NAME}/"
   # One sudo session: copy into place, add the stanza above [pocknix] if it is not there yet, update.
   ssh -t "${host}" "sudo sh -c '
@@ -200,5 +201,5 @@ case "${1:-}" in
   build)   cmd_build ;;
   repo)    shift; cmd_repo "$@" ;;
   install) shift; cmd_install "$@" ;;
-  *) sed -n '2,17p' "$0"; exit 2 ;;
+  *) sed -n '2,/^$/p' "$0"; exit 2 ;;
 esac

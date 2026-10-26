@@ -1,8 +1,8 @@
-// Promptless pkexec of pocknix-leds for wheel (no polkit agent in the session).
+// Promptless pkexec of picnic-leds for wheel (no polkit agent in the session).
 polkit.addRule(function(action, subject) {
     if (!subject.isInGroup("wheel")) { return; }
     if (action.id == "org.freedesktop.policykit.exec" &&
-        action.lookup("program") == "/usr/bin/pocknix-leds") {
+        action.lookup("program") == "/usr/bin/picnic-leds") {
         return polkit.Result.YES;
     }
 });

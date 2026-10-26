@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
-"""pocknix-leds - the stick LED rings, outside Decky.
+"""picnic-leds - the stick LED rings, outside Decky.
 
-  pocknix-leds status               print the saved settings as JSON
-  pocknix-leds on | off | toggle    switch the rings, keeping colour and brightness
-  pocknix-leds colour RRGGBB        colour of both sticks
-  pocknix-leds brightness 0-255     brightness of both sticks
-  pocknix-leds apply                re-apply the saved settings (boot)
+  picnic-leds status               print the saved settings as JSON
+  picnic-leds on | off | toggle    switch the rings, keeping colour and brightness
+  picnic-leds colour RRGGBB        colour of both sticks
+  picnic-leds brightness 0-255     brightness of both sticks
+  picnic-leds apply                re-apply the saved settings (boot)
 
 Prints the resulting settings. Shares /etc/pocknix/led.json with Pocknix Control.
 """

@@ -14,7 +14,7 @@ QS.QuickSetting {
     settingsCommand: "pocknix-tools --leds"
     enabled: false
 
-    // Shown until pocknix-leds reports no rings: a lost status call must not hide it.
+    // Shown until picnic-leds reports no rings: a lost status call must not hide it.
     available: true
     property bool statusKnown: false
     property int serial: 0
@@ -27,10 +27,10 @@ QS.QuickSetting {
 
     function toggle() {
         enabled = !enabled;
-        run("pkexec /usr/bin/pocknix-leds toggle");
+        run("pkexec /usr/bin/picnic-leds toggle");
     }
 
-    Component.onCompleted: run("pocknix-leds status")
+    Component.onCompleted: run("picnic-leds status")
 
     P5Support.DataSource {
         id: runner
@@ -52,11 +52,11 @@ QS.QuickSetting {
         }
     }
 
-    // Picks up changes made elsewhere; cat is cheaper than pocknix-leds once availability is known.
+    // Picks up changes made elsewhere; cat is cheaper than picnic-leds once availability is known.
     Timer {
         interval: 15000
         repeat: true
         running: root.available
-        onTriggered: root.run(root.statusKnown ? "cat /etc/pocknix/led.json" : "pocknix-leds status")
+        onTriggered: root.run(root.statusKnown ? "cat /etc/pocknix/led.json" : "picnic-leds status")
     }
 }

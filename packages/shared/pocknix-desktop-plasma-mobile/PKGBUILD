@@ -2,7 +2,7 @@
 # ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-plasma-mobile
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="pocknix desktop flavour: Plasma Mobile"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -15,7 +15,7 @@ depends=('bash'
          'plasma-settings'
          'qt6-tools'         # qdbus6 for the taskpanel removal
          'feedbackd')        # the shell's haptics: without it every vibration fails
-optdepends=('pocknix-decky: pocknix-leds for the Stick LEDs quick setting (hidden without it)')
+optdepends=('pocknix-decky: picnic-leds for the Stick LEDs quick setting (hidden without it)')
 provides=('pocknix-desktop-flavour')
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 conflicts=('pocknix-desktop<0.1.0-27')
@@ -33,7 +33,7 @@ package() {
   install -Dm644 "${srcdir}/98-pocknix-panel-touchfix.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/98-pocknix-panel-touchfix.hook"
 
-  local qs="${pkgdir}/usr/share/plasma/quicksettings/org.pocknix.quicksetting.stickleds"
+  local qs="${pkgdir}/usr/share/plasma/quicksettings/org.picnic.quicksetting.stickleds"
   install -Dm644 "${startdir}/stickleds-quicksetting/metadata.json" "${qs}/metadata.json"
   install -Dm644 "${startdir}/stickleds-quicksetting/contents/ui/main.qml" "${qs}/contents/ui/main.qml"
 }
