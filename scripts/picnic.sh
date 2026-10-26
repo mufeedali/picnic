@@ -4,8 +4,9 @@
 #   scripts/picnic.sh list                     changed packages and versions
 #   scripts/picnic.sh build                    build them (pin-only changes are repackaged, see repin)
 #   scripts/picnic.sh repo <dir>               make <dir> the `picnic` repo from build/localrepo
-#   scripts/picnic.sh install <user@host> <dir>
+#   scripts/picnic.sh install <user@host> <dir> [pkg...]
 #                                              copy <dir> to the device, add [picnic], pacman -Syu
+#                                              (plus any named packages not installed yet)
 #
 # PICNIC_BASE is the base ref (default upstream/main).
 
@@ -181,7 +182,10 @@ cmd_repo() {
 }
 
 cmd_install() {
-  local host="${1:?usage: picnic.sh install <user@host> <dir>}" dir="${2:?usage: picnic.sh install <user@host> <dir>}"
+  local host="${1:?usage: picnic.sh install <user@host> <dir> [pkg...]}" dir="${2:?usage: picnic.sh install <user@host> <dir> [pkg...]}"
+  shift 2
+  local p
+  for p in "$@"; do [[ "${p}" =~ ^[a-z0-9@._+-]+$ ]] || die "not a package name: ${p}"; done
   [ -f "${dir}/${REPO_NAME}.db.tar.gz" ] || die "no ${REPO_NAME} repo in ${dir} (run: picnic.sh repo ${dir})"
   rsync -aL --delete "${dir}/" "${host}:/tmp/${REPO_NAME}/"
   # One sudo session: copy into place, add the stanza above [pocknix] if it is not there yet, update.
@@ -193,7 +197,7 @@ cmd_install() {
     grep -q \"^\\[${REPO_NAME}\\]\" /etc/pacman.conf || sed -i \
       \"0,/^\\[pocknix\\]/s//[${REPO_NAME}]\\nSigLevel = Optional TrustAll\\nServer = file:\\/\\/\\/var\\/lib\\/${REPO_NAME}\\n\\n[pocknix]/\" \
       /etc/pacman.conf
-    pacman -Syu'"
+    pacman -Syu --needed $*'"
 }
 
 case "${1:-}" in
