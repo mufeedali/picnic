@@ -1,13 +1,13 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-plasma
 pkgver=0.1.0
-pkgrel=2.1
+pkgrel=2.2
 pkgdesc="pocknix desktop flavour: Plasma (desktop shell)"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 depends=('pocknix-desktop>=0.1.0-30'   # first picker that offers the plasma session
-         'pocknix-desktop-kde>=0.1.0-6'   # ships the on-screen keyboard default (kwinrc)
+         'pocknix-desktop-kde>=0.1.0-5.1'   # ships the on-screen keyboard default (kwinrc)
          'plasma-desktop'               # the org.kde.plasma.desktop shell; plasma.desktop alone is not enough
          'systemsettings'
          'kmenuedit'

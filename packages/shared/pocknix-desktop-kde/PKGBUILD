@@ -2,7 +2,7 @@
 # Build with ./nodeps: makepkg -s would drag all of KDE/Qt into the chroot for a data package.
 pkgname=pocknix-desktop-kde
 pkgver=0.1.0
-pkgrel=5.1
+pkgrel=5.2
 pkgdesc="pocknix KDE defaults shared by the Plasma desktop flavours"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -11,7 +11,7 @@ depends=('bash'
          'plasma-workspace'
          'kwin>=6.8.1-2'     # pocknix's: reads the power-key long-press delay from kwinrc
          'glib2'             # gdbus for the live touchscreen pinning
-         'powerdevil>=6.8.1-3'  # pocknix's: buzzes when the long press is acted on
+         'powerdevil>=6.8.1-2.1'  # pocknix's: buzzes when the long press is acted on
          'kscreen'           # kscreen-doctor drives the rotated-DSI transform
          'plasma-nm'
          'bluedevil'
@@ -19,7 +19,7 @@ depends=('bash'
          'picnic-tools')      # the settings app, in place of pocknix-tools' kdialog menu
 # These files lived in pocknix-desktop up to -26; a lone install against that would collide.
 # kwinrc lived in pocknix-desktop-plasma up to -2.
-conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-3')
+conflicts=('pocknix-desktop<0.1.0-27' 'pocknix-desktop-plasma<0.1.0-2.1')
 source=('pocknix-desktop-rotate' 'pocknix-desktop-rotate.desktop'
         'pocknix-desktop-touchpin' 'pocknix-desktop-touchpin.desktop'
         'ksplashrc' 'powerdevilrc' 'kscreenlockerrc' 'kwinrc' 'baloofilerc' '50-kde-power-key.sh'

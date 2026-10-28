@@ -2,14 +2,14 @@
 # model and the input maps are model-gated, so a new board needs no new package.
 pkgname=pocknix-bsp-sm8550
 pkgver=0.2.0
-pkgrel=18.1
+pkgrel=18.2
 pkgdesc="pocknix board support: SM8550 family (RP6, Nova, Odin 2 family, Thor) — runtime board dispatch, input maps, suspend quirks, audio UCM, dual-screen touch policy"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 # The firmware reaches the fleet through this edge: -Syu never installs a new name alone.
 depends=('pocknix-bsp-common'
-         'pocknix-firmware-sm8550>=0.1.0-7'  # the RP6 DT (kernel 7.2.10-12) loads its retroidpocket/rp6 ADSP pair
+         'pocknix-firmware-sm8550>=0.1.0-5.1'  # the RP6 DT (kernel 7.2.10-12) loads its retroidpocket/rp6 ADSP pair
          'hexagonrpcd>=0.5.0.r20')  # RP6 SSC sensors; registry writes need PR #27
 # One BSP per device (wrong-device guard); replaces= migrates the retired per-device BSPs.
 provides=('pocknix-bsp')

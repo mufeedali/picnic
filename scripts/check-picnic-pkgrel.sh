@@ -45,4 +45,37 @@ for conf in "${root}"/kernel/*/kernel.conf; do
   judge "kernel/${soc} KERNEL_PKGREL" "$(kernel_rel < "${conf}")" "${up}" "${d}"
 done
 
+# Versioned depends/conflicts on our own packages must hold against the tree's versions: a
+# renumbered pkgrel otherwise leaves a dependency unsatisfiable or a conflict firing. The kernel
+# recipe can't be sourced alone (its pkgrel comes from the build), so kernel.conf stands in for it.
+declare -A ver
+re='^([a-z0-9@._+-]+)(<=|>=|=|<|>)(.+)$'
+while read -r name v; do ver[${name}]="${v}"; done < <(
+  for f in "${root}"/packages/*/*/PKGBUILD "${root}"/devices/*/packages/*/PKGBUILD; do
+    # shellcheck disable=SC1090,SC2154 # set by the PKGBUILD
+    ( set +eu; cd "${f%/PKGBUILD}" && startdir="${PWD}" && . ./PKGBUILD >/dev/null 2>&1
+      for n in "${pkgname[@]}"; do echo "${n} ${epoch:+${epoch}:}${pkgver}-${pkgrel}"; done ) || true
+  done
+  for conf in "${root}"/kernel/*/kernel.conf; do
+    ( . "${conf}" && echo "${KERNEL_PKG:-linux-pocknix-$(basename "$(dirname "${conf}")")} ${KERNEL_VERSION}-${KERNEL_PKGREL}" ) || true
+  done)
+for f in "${root}"/packages/*/*/PKGBUILD "${root}"/devices/*/packages/*/PKGBUILD; do
+  while read -r kind e; do
+    [[ "${e}" =~ ${re} ]] || continue
+    n="${BASH_REMATCH[1]}"; op="${BASH_REMATCH[2]}"; want="${BASH_REMATCH[3]}"
+    [ -n "${ver[${n}]:-}" ] || continue
+    c="$(vercmp "${ver[${n}]}" "${want}")"
+    case "${op}" in
+      '>=') [ "${c}" -ge 0 ] ;; '<=') [ "${c}" -le 0 ] ;; '=') [ "${c}" -eq 0 ] ;;
+      '<') [ "${c}" -lt 0 ] ;; '>') [ "${c}" -gt 0 ] ;;
+    esac && hit=1 || hit=0
+    [ "${kind}" = depends ] && [ "${hit}" = 0 ] && { echo "${f#"${root}"/}: depends ${e}, but the tree has ${n} ${ver[${n}]}"; rc=1; }
+    [ "${kind}" = conflicts ] && [ "${hit}" = 1 ] && { echo "${f#"${root}"/}: conflicts ${e}, which the tree's ${n} ${ver[${n}]} matches"; rc=1; }
+  done < <(
+    # shellcheck disable=SC1090,SC2154 # set by the PKGBUILD
+    set +eu; cd "${f%/PKGBUILD}" && startdir="${PWD}" && . ./PKGBUILD >/dev/null 2>&1
+    for e in "${depends[@]}"; do echo "depends ${e}"; done
+    for e in "${conflicts[@]}"; do echo "conflicts ${e}"; done)
+done
+
 exit "${rc}"
