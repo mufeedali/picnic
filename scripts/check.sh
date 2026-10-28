@@ -153,6 +153,14 @@ else note "power profiles" "BROKEN"; printf '%s\n' "${out}" | sed 's/^/    /'; f
 if out="$(python3 "${POCKNIX_ROOT}/scripts/check-speaker-dsp.py" 2>&1)"; then note "speaker DSP profiles" "ok"
 else note "speaker DSP profiles" "BROKEN"; printf '%s\n' "${out}" | sed 's/^/    /'; fail=1; fi
 
+# --- picnic pkgrel: packages differing from upstream carry <upstream pkgrel>.<n> ---
+rc=0; out="$("${POCKNIX_ROOT}/scripts/check-picnic-pkgrel.sh" 2>&1)" || rc=$?
+case "${rc}" in
+  0) note "picnic pkgrel vs upstream" "ok" ;;
+  2) note "picnic pkgrel vs upstream" "skipped (no upstream ref)" ;;
+  *) note "picnic pkgrel vs upstream" "WRONG"; printf '%s\n' "${out}" | sed 's/^/    /'; fail=1 ;;
+esac
+
 # --- code comments: no dead repo paths, provenance or ledger facts ------------
 if out="$(python3 "${POCKNIX_ROOT}/scripts/check-comments.py" 2>&1)"; then note "code comments" "ok"
 else note "code comments" "STALE"; printf '%s\n' "${out}" | sed 's/^/    /'; fail=1; fi
@@ -389,9 +397,8 @@ check_family() {  # $1 = SoC
   # The shared kernel recipe takes its pkgrel from here; makepkg dies on a missing one.
   if [ -f "${POCKNIX_ROOT}/kernel/${soc}/kernel.conf" ]; then
     rel="$(kernel_get "${soc}" KERNEL_PKGREL)"
-    case "${rel}" in
-      ''|*[!0-9]*|0*) echo "kernel/${soc}/kernel.conf KERNEL_PKGREL='${rel}' is not a positive integer" ;;
-    esac
+    [[ "${rel}" =~ ^[1-9][0-9]*(\.[1-9][0-9]*)?$ ]] \
+      || echo "kernel/${soc}/kernel.conf KERNEL_PKGREL='${rel}' is not a positive integer[.integer]"
   fi
   [ -f "${dev}/profile.conf" ] || return
   grep -q "^| kernel (${soc}" "${POCKNIX_ROOT}/PATCHES.md" || echo "no PATCHES.md kernel row"

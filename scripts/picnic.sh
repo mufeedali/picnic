@@ -5,7 +5,8 @@
 #   scripts/picnic.sh build                    build them (pin-only changes are repackaged, see repin)
 #   scripts/picnic.sh repo <dir>               make <dir> the `picnic` repo from build/localrepo
 #   scripts/picnic.sh install <user@host> <dir> [pkg...]
-#                                              copy <dir> to the device, add [picnic], pacman -Syu
+#                                              copy <dir> to the device, add [picnic], pacman -Syu,
+#                                              then [picnic] packages to picnic's version (even down)
 #                                              (plus any named packages not installed yet)
 #
 # PICNIC_BASE is the base ref (default upstream/main).
@@ -89,7 +90,7 @@ repin() {
   [ -n "${oldbase}" ] && [ -n "${newbase}" ] || return 1
   [ "$(vercmp "${old}" "${rel}")" -lt 0 ] || return 1
   for c in $(git -C "${POCKNIX_ROOT}" log --format=%H -- "${d}"); do
-    git -C "${POCKNIX_ROOT}" show "${c}:${d}/PKGBUILD" 2>/dev/null | grep -qx "pkgrel=${old}" && { rev="${c}"; break; }
+    git -C "${POCKNIX_ROOT}" show "${c}:${d}/PKGBUILD" 2>/dev/null | grep -qxF "pkgrel=${old}" && { rev="${c}"; break; }
   done
   [ -n "${rev}" ] || { warn "${name}: no commit has pkgrel=${old}, building"; return 1; }
   local diff oldlock newlock
@@ -188,16 +189,21 @@ cmd_install() {
   for p in "$@"; do [[ "${p}" =~ ^[a-z0-9@._+-]+$ ]] || die "not a package name: ${p}"; done
   [ -f "${dir}/${REPO_NAME}.db.tar.gz" ] || die "no ${REPO_NAME} repo in ${dir} (run: picnic.sh repo ${dir})"
   rsync -aL --delete "${dir}/" "${host}:/tmp/${REPO_NAME}/"
-  # One sudo session: copy into place, add the stanza above [pocknix] if it is not there yet, update.
-  ssh -t "${host}" "sudo sh -c '
-    set -e
-    mkdir -p /var/lib/${REPO_NAME}
-    rm -f /var/lib/${REPO_NAME}/*
-    cp /tmp/${REPO_NAME}/* /var/lib/${REPO_NAME}/
-    grep -q \"^\\[${REPO_NAME}\\]\" /etc/pacman.conf || sed -i \
-      \"0,/^\\[pocknix\\]/s//[${REPO_NAME}]\\nSigLevel = Optional TrustAll\\nServer = file:\\/\\/\\/var\\/lib\\/${REPO_NAME}\\n\\n[pocknix]/\" \
-      /etc/pacman.conf
-    pacman -Syu --needed $*'"
+  # Copy into place, add the stanza above [pocknix] if it is not there yet, update. -Syu keeps a
+  # newer local version, so [picnic] packages installed at another version are then put on picnic's.
+  ssh "${host}" "cat > /tmp/${REPO_NAME}-install.sh" <<EOF
+set -e
+mkdir -p /var/lib/${REPO_NAME}
+rm -f /var/lib/${REPO_NAME}/*
+cp /tmp/${REPO_NAME}/* /var/lib/${REPO_NAME}/
+grep -q '^\[${REPO_NAME}\]' /etc/pacman.conf || sed -i \
+  '0,/^\[pocknix\]/s//[${REPO_NAME}]\nSigLevel = Optional TrustAll\nServer = file:\/\/\/var\/lib\/${REPO_NAME}\n\n[pocknix]/' \
+  /etc/pacman.conf
+pacman -Syu --needed "\$@"
+other="\$(pacman -Sl ${REPO_NAME} | sed -n 's/^${REPO_NAME} \([^ ]*\) .*\[installed: .*/${REPO_NAME}\/\1/p')"
+[ -z "\${other}" ] || pacman -S \${other}
+EOF
+  ssh -t "${host}" "sudo sh /tmp/${REPO_NAME}-install.sh $*; rm -f /tmp/${REPO_NAME}-install.sh"
 }
 
 case "${1:-}" in
