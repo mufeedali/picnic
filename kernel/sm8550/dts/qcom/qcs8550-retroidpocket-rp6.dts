@@ -128,7 +128,7 @@
 };
 
 &reserved_memory {
-	/* Placed by the kernel, as in Retroid's Android DT (patch 1102). */
+	/* Placed by the kernel, as in Retroid's Android DT (patch 2022). */
 	ramoops_region {
 		compatible = "ramoops";
 		alloc-ranges = <0x0 0x0 0xffffffff 0xffffffff>;
@@ -624,54 +624,10 @@
 	};
 };
 
-&pm8550b_hv_haptics {
-	/* An LRA, not an ERM; values from the stock Android overlay. */
-	/delete-property/ qcom,use-erm;
-	qcom,vmax-mv = <1300>;
-
-	effect_0 {
-		qcom,wf-pattern-data = <0x11f 0x00 0x00>,
-				       <0x13f 0x00 0x00>,
-				       <0x15f 0x00 0x00>,
-				       <0x17f 0x00 0x00>,
-				       <0x17f 0x00 0x00>,
-				       <0x15f 0x00 0x00>,
-				       <0x13f 0x00 0x00>,
-				       <0x11f 0x00 0x00>;
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-
-	effect_1 {
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-
-	effect_2 {
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-
-	effect_3 {
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-
-	effect_4 {
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-
-	effect_5 {
-		qcom,wf-vmax-mv = <1300>;
-		qcom,wf-auto-res-disable;
-	};
-};
-
 &pcie0 {
 	/* The link trains at Gen 2 anyway; a Gen 3 port adds a 100 ms wait to every link-up. */
 	max-link-speed = <2>;
-	/* As Retroid's Android sets it (patch 1104). */
+	/* As Retroid's Android sets it (patch 2024). */
 	qcom,ep-latency = <10>;
 };
 

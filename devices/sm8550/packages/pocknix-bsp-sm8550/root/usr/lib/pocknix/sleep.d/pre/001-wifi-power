@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wi-Fi off for the sleep so its firmware boots after resume (patch 1099), not during it.
+# Wi-Fi off for the sleep so its firmware boots after resume (patch 2019), not during it.
 # Only devices that were on are recorded, so ones the user turned off stay off.
 s=/run/pocknix/wifi-powered
 mkdir -p /run/pocknix
