@@ -78,18 +78,4 @@ else
   mark "splash skipped (need ${WATERMARK}, ffplay, xprop)"
 fi
 
-# Steam owns the power key in game mode, as on SteamOS: with logind also acting on a press, a
-# suspend could freeze Steam's own one half-done, and Steam finished it on the next wake. The lock
-# ends with this pid (Steam, after the exec) or gamescope's reaper, so the key always returns to
-# logind; failing to take it changes nothing.
-if command -v systemd-inhibit >/dev/null 2>&1; then
-  steam_pid=$$ reaper_pid=${PPID}
-  ( (
-    systemd-inhibit --what=handle-power-key --mode=block --who=Steam \
-      --why="Steam handles the power key in game mode" \
-      sh -c 'while kill -0 "$1" && kill -0 "$2"; do sleep 1; done' sh "${steam_pid}" "${reaper_pid}" \
-      >/dev/null 2>&1 || mark "power-key lock not taken; logind keeps the key"
-  ) & )
-fi
-
 exec "$@"
