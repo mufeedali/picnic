@@ -79,12 +79,25 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // The stick LEDs page, unless it is already on top (a second picnic-tools --leds).
+    // A page from the home screen opens right after it. push() inserts after the current page,
+    // which in two columns can be the one beside home: a second copy would stack up.
+    function openPage(url, properties) {
+        pageStack.currentIndex = 0;
+        return pageStack.push(Qt.resolvedUrl(url), properties || {});
+    }
+
+    // The stick LEDs page, or the one already open (the home button again, picnic-tools --leds).
     function openLeds() {
-        if (pageStack.layers.depth > 1 || (pageStack.currentItem && pageStack.currentItem.objectName === "stickLeds")) {
+        if (pageStack.layers.depth > 1) {
             return;
         }
-        pageStack.push(Qt.resolvedUrl("picnic/StickLedsPage.qml"));
+        for (let i = 0; i < pageStack.depth; ++i) {
+            if (pageStack.get(i).objectName === "stickLeds") {
+                pageStack.currentIndex = i;
+                return;
+            }
+        }
+        openPage("picnic/StickLedsPage.qml");
     }
 
     Component {

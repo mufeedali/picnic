@@ -40,7 +40,7 @@ ColumnLayout {
         FormCard.FormButtonDelegate {
             text: i18n("Stick LED colour and brightness")
             icon.name: "color-management"
-            onClicked: applicationWindow().pageStack.push(Qt.resolvedUrl("StickLedsPage.qml"))
+            onClicked: applicationWindow().openLeds()
         }
     }
 }

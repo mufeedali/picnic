@@ -280,13 +280,13 @@ ColumnLayout {
         FormCard.FormButtonDelegate {
             text: i18n("System status")
             icon.name: "dialog-information"
-            onClicked: window.pageStack.push(Qt.resolvedUrl("StatusPage.qml"))
+            onClicked: window.openPage("pocknix/StatusPage.qml")
         }
         FormCard.FormDelegateSeparator {}
         FormCard.FormButtonDelegate {
             text: i18n("Roll back the last update")
             icon.name: "edit-undo"
-            onClicked: window.pageStack.push(Qt.resolvedUrl("RollbackPage.qml"), {internal: false})
+            onClicked: window.openPage("pocknix/RollbackPage.qml", {internal: false})
         }
         FormCard.FormDelegateSeparator {
             visible: section.internalCandidate
@@ -295,7 +295,7 @@ ColumnLayout {
             visible: section.internalCandidate
             text: i18n("Roll back the internal install")
             icon.name: "edit-undo"
-            onClicked: window.pageStack.push(Qt.resolvedUrl("RollbackPage.qml"), {internal: true})
+            onClicked: window.openPage("pocknix/RollbackPage.qml", {internal: true})
         }
         FormCard.FormDelegateSeparator {
             visible: section.mode === "locked" || section.mode === "rolling"
@@ -327,7 +327,7 @@ ColumnLayout {
             visible: section.emulators.length > 0
             text: i18n("Restore emulator default settings")
             icon.name: "edit-reset"
-            onClicked: window.pageStack.push(Qt.resolvedUrl("DefaultsPage.qml"), {emulators: section.emulators})
+            onClicked: window.openPage("pocknix/DefaultsPage.qml", {emulators: section.emulators})
         }
     }
 
@@ -344,7 +344,7 @@ ColumnLayout {
             text: i18n("Desktop mode starts")
             description: (section.desktops.find(d => d.active) || {label: ""}).label
             icon.name: "preferences-desktop"
-            onClicked: window.pageStack.push(Qt.resolvedUrl("DesktopPage.qml"), {desktops: section.desktops})
+            onClicked: window.openPage("pocknix/DesktopPage.qml", {desktops: section.desktops})
         }
         FormCard.FormDelegateSeparator {
             visible: section.desktops.length >= 2
