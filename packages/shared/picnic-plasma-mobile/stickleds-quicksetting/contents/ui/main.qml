@@ -19,20 +19,37 @@ QS.QuickSetting {
     available: true
     property bool statusKnown: false
     property int serial: 0
+    // Answers can arrive out of order: the newest applied one.
+    property int newest: 0
+    // One write at a time (two in flight land in either order); taps meanwhile set the wanted state.
+    property bool writing: false
+    property var wanted: null
 
-    // Sources are shared by command string: give each run its own.
-    function run(command) {
+    // Sources are shared by command string: give each run its own, tagged read or write.
+    function run(command, write) {
         serial += 1;
-        runner.connectSource(command + " # " + serial);
+        runner.connectSource(command + " # " + serial + (write ? " w" : " r"));
+    }
+
+    function write(on) {
+        writing = true;
+        run("pkexec /usr/bin/picnic-leds " + (on ? "on" : "off"), true);
     }
 
     // The state shown is the state asked for: a stale tile must not flip the rings the other way.
     function toggle() {
-        enabled = !enabled;
-        run("pkexec /usr/bin/picnic-leds " + (enabled ? "on" : "off"));
+        wanted = !enabled;
+        enabled = wanted;
+        if (!writing) {
+            write(wanted);
+        }
     }
 
-    Component.onCompleted: run("picnic-leds status")
+    function status() {
+        run(statusKnown ? "cat /etc/pocknix/led.json" : "picnic-leds status", false);
+    }
+
+    Component.onCompleted: status()
 
     P5Support.DataSource {
         id: runner
@@ -40,12 +57,36 @@ QS.QuickSetting {
 
         onNewData: (source, data) => {
             disconnectSource(source);
+            const tag = source.slice(source.lastIndexOf(" # ") + 3).split(" ");
+            const n = parseInt(tag[0]);
+            const write = tag[1] === "w";
+            if (write) {
+                root.writing = false;
+            }
             let state;
             try {
                 state = JSON.parse(data["stdout"]);
             } catch (e) {
+                // A failed write leaves the tile showing what was asked for: read what is.
+                if (write) {
+                    root.wanted = null;
+                    root.status();
+                }
                 return;
             }
+            // Tapped again while this was written: write the newest wish.
+            if (write && root.wanted !== null && root.wanted !== !!state.enabled) {
+                root.write(root.wanted);
+                return;
+            }
+            if (write) {
+                root.wanted = null;
+            }
+            // A read from before a write, or answered while one is in flight, is stale.
+            if (n < root.newest || (!write && root.writing)) {
+                return;
+            }
+            root.newest = n;
             if (state.available !== undefined) {
                 root.available = state.available;
                 root.statusKnown = true;
@@ -60,7 +101,7 @@ QS.QuickSetting {
 
         function onIsActionDrawerOpenChanged() {
             if (MobileShellState.ShellDBusClient.isActionDrawerOpen) {
-                root.run(root.statusKnown ? "cat /etc/pocknix/led.json" : "picnic-leds status");
+                root.status();
             }
         }
     }

@@ -19,15 +19,19 @@ FormCard.FormCardPage {
     readonly property var flag: internal ? ["--internal"] : []
     readonly property var window: applicationWindow()
 
+    Component.onCompleted: load()
+
     // pocknix-rollback --list: a header, then id, date, time, ok, kernel, targets...
-    Component.onCompleted: Shell.run(["pkexec", "/usr/bin/pocknix-rollback"].concat(flag, ["--list"]), (c, out, err) => {
-        error = c === 0 ? "" : window.tail(out + err, 3);
-        snapshots = c !== 0 ? [] : out.trim().split("\n").slice(1).filter(l => l.trim()).map(l => {
-            const f = l.trim().split(/\s+/);
-            return {id: f[0], when: f[1] + " " + f[2], kernel: f[4] === "yes", what: f.slice(5).join(" ")};
-        }).sort((a, b) => b.id.localeCompare(a.id));
-        loaded = true;
-    })
+    function load() {
+        Shell.run(["pkexec", "/usr/bin/pocknix-rollback"].concat(flag, ["--list"]), (c, out, err) => {
+            error = c === 0 ? "" : window.tail(out + err, 3);
+            snapshots = c !== 0 ? [] : out.trim().split("\n").slice(1).filter(l => l.trim()).map(l => {
+                const f = l.trim().split(/\s+/);
+                return {id: f[0], when: f[1] + " " + f[2], kernel: f[4] === "yes", what: f.slice(5).join(" ")};
+            }).sort((a, b) => b.id.localeCompare(a.id));
+            loaded = true;
+        });
+    }
 
     function rollBack(s) {
         window.confirm(i18n("Roll back to snapshot %1?", s.id),
@@ -36,6 +40,7 @@ FormCard.FormCardPage {
                           : i18n("The device should reboot right after.")),
             i18n("Roll back"), () => window.runTask(i18n("Rolling back"),
                 ["pkexec", "/usr/bin/pocknix-rollback"].concat(flag, ["--to", s.id, "--yes"]), false, (code) => {
+                    load();
                     if (code !== 0) {
                         window.message(i18n("Rollback failed"), i18n("Nothing was changed. The output says why."));
                     } else if (internal) {

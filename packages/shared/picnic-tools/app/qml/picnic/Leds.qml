@@ -11,6 +11,16 @@ QtObject {
 
     readonly property bool installed: Shell.have("picnic-leds")
     property var state: ({available: false, enabled: false, left: {r: 0, g: 0, b: 0, brightness: 0}})
+    // Until the first status arrives the state above is a placeholder, not the device's.
+    property bool loaded: false
+    // What the switches show: the last on/off asked for while it is still being written.
+    readonly property bool enabled: wanted === null ? !!state.enabled : wanted
+    property var wanted: null
+
+    // picnic-leds read-modify-writes led.json, so two at once can lose a change: one at a time.
+    property var queue: []
+    property bool busy: false
+    property int reads: 0
 
     signal failed()
 
@@ -28,28 +38,55 @@ QtObject {
         if (!installed) {
             return;
         }
+        const read = ++reads;
         Shell.run(["picnic-leds", "status"], (code, out) => {
             const s = parse(out);
-            if (s) {
+            // A newer read, or a write since, knows better.
+            if (s && read === reads && !busy && !queue.length) {
                 state = s;
+                loaded = true;
             }
         });
     }
 
-    // Every change goes through picnic-leds, which prints the settings it leaves.
+    function toggle() {
+        wanted = !enabled;
+        set([wanted ? "on" : "off"]);
+    }
+
     function set(args) {
+        queue = queue.concat([args]);
+        next();
+    }
+
+    // Every change goes through picnic-leds, which prints the settings it leaves.
+    function next() {
+        if (busy || !queue.length) {
+            return;
+        }
+        const args = queue[0];
+        queue = queue.slice(1);
+        busy = true;
         Shell.run(["pkexec", "/usr/bin/picnic-leds"].concat(args), (code, out) => {
+            busy = false;
             const s = code === 0 ? parse(out) : null;
             if (!s) {
+                queue = [];
+                wanted = null;
                 failed();
                 refresh();
                 return;
             }
             state = s;
-            // Picking a colour or brightness means wanting to see it.
-            if (!state.enabled && args[0] !== "off") {
-                set(["on"]);
+            loaded = true;
+            // Picking a colour or brightness means wanting to see it, unless an on/off is queued.
+            if (!s.enabled && args[0] !== "off" && !queue.some(a => a[0] === "on" || a[0] === "off")) {
+                queue = queue.concat([["on"]]);
             }
+            if (!queue.length) {
+                wanted = null;
+            }
+            next();
         });
     }
 

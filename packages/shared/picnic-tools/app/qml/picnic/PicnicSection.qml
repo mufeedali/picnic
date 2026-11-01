@@ -30,10 +30,11 @@ ColumnLayout {
     FormCard.FormCard {
         FormCard.FormSwitchDelegate {
             text: i18n("Stick LEDs")
-            checked: Leds.state.enabled
+            enabled: Leds.loaded
+            checked: Leds.enabled
             onToggled: {
-                checked = Qt.binding(() => Leds.state.enabled);
-                Leds.set([Leds.state.enabled ? "off" : "on"]);
+                checked = Qt.binding(() => Leds.enabled);
+                Leds.toggle();
             }
         }
         FormCard.FormDelegateSeparator {}

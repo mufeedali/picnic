@@ -29,10 +29,11 @@ FormCard.FormCardPage {
 
         FormCard.FormSwitchDelegate {
             text: i18n("On")
-            checked: page.leds.enabled
+            enabled: Leds.loaded
+            checked: Leds.enabled
             onToggled: {
-                checked = Qt.binding(() => page.leds.enabled);
-                Leds.set([page.leds.enabled ? "off" : "on"]);
+                checked = Qt.binding(() => Leds.enabled);
+                Leds.toggle();
             }
         }
     }
@@ -42,6 +43,8 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormCard {
+        enabled: Leds.loaded
+
         FormCard.AbstractFormDelegate {
             background: null
             contentItem: Flow {
@@ -91,6 +94,8 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormCard {
+        enabled: Leds.loaded
+
         FormCard.AbstractFormDelegate {
             background: null
             contentItem: RowLayout {

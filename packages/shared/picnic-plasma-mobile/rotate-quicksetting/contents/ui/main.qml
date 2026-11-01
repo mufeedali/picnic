@@ -36,7 +36,10 @@ QS.QuickSetting {
         target: MobileShellState.ShellDBusClient
 
         function onIsActionDrawerOpenChanged() {
-            if (!MobileShellState.ShellDBusClient.isActionDrawerOpen && root.rotateRequested) {
+            // Opening again cancels a request whose close never came.
+            if (MobileShellState.ShellDBusClient.isActionDrawerOpen) {
+                root.rotateRequested = false;
+            } else if (root.rotateRequested) {
                 root.rotateRequested = false;
                 RotationPlugin.RotationUtil.rotateToSuggestedRotation();
             }

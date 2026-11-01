@@ -35,30 +35,36 @@ ColumnLayout {
         + "[ -n \"$part\" ] && [ \"$(findmnt -no SOURCE / | sed 's/\\[.*//')\" != \"$part\" ]"
     readonly property string addressesScript: "ip -4 -o addr show scope global 2>/dev/null | awk '{split($4,a,\"/\"); printf \"%s \", a[1]}'"
 
+    // Refreshes overlap (a returning window, an action's end): only the newest one's answers count.
+    property int generation: 0
+    // Privileged on/off calls in flight: their switches wait, or a second tap repeats the call.
+    property int busy: 0
+
     function refresh() {
-        Shell.run(["pocknix-ssh", "status"], (c, out) => sshOn = window.keyValues(out).state === "on");
-        Shell.run(["pocknix-share", "status"], (c, out) => {
+        const gen = ++generation;
+        const latest = (f) => (...args) => {
+            if (gen === generation) {
+                f(...args);
+            }
+        };
+        Shell.run(["pocknix-ssh", "status"], latest((c, out) => sshOn = window.keyValues(out).state === "on"));
+        Shell.run(["pocknix-share", "status"], latest((c, out) => {
             const kv = window.keyValues(out);
             shareInstalled = kv.installed === "yes";
             shareOn = kv.state === "on";
-        });
-        Shell.run(["pocknix-layer", "status"], (c, out) => layerInstalled = window.keyValues(out).installed === "yes");
+        }));
+        Shell.run(["pocknix-layer", "status"], latest((c, out) => layerInstalled = window.keyValues(out).installed === "yes"));
         Shell.run(["pocknix-layer", "status", "desktop-plasma"],
-                  (c, out) => plasmaInstalled = window.keyValues(out).installed === "yes");
-        Shell.run(["pocknix-desktop-select", "list"], (c, out) => {
-            desktops = c === 0 ? out.trim().split("\n").filter(l => l).map(l => {
-                const f = l.split("\t");
-                return {name: f[0], label: f[1], active: f[2] === "active"};
-            }) : [];
-        });
-        Shell.run(["pocknix-roms-init", "--list"], (c, out) => {
+                  latest((c, out) => plasmaInstalled = window.keyValues(out).installed === "yes"));
+        Shell.run(["pocknix-desktop-select", "list"], latest((c, out) => desktops = c === 0 ? window.desktopRows(out) : []));
+        Shell.run(["pocknix-roms-init", "--list"], latest((c, out) => {
             emulators = c === 0 ? out.trim().split("\n").filter(l => l).map(l => {
                 const f = l.split("\t");
                 return {name: f[0], label: f[1]};
             }) : [];
-        });
-        Shell.run(["sh", "-c", modeScript], (c, out) => mode = out.trim());
-        Shell.run(["sh", "-c", internalScript], (c) => internalCandidate = c === 0);
+        }));
+        Shell.run(["sh", "-c", modeScript], latest((c, out) => mode = out.trim()));
+        Shell.run(["sh", "-c", internalScript], latest((c) => internalCandidate = c === 0));
     }
 
     // A root GPT scan: at start and after a bootloader run, not on every return to the window.
@@ -73,7 +79,9 @@ ColumnLayout {
 
     // pkexec <argv>, then ok(output) or an error naming what failed.
     function privileged(argv, failure, ok) {
+        busy += 1;
         Shell.run(["pkexec"].concat(argv), (code, out, err) => {
+            busy -= 1;
             refresh();
             if (code === 0) {
                 if (ok) {
@@ -254,6 +262,7 @@ ColumnLayout {
     FormCard.FormCard {
         FormCard.FormSwitchDelegate {
             text: i18n("Remote access (SSH)")
+            enabled: section.busy === 0
             checked: section.sshOn
             onToggled: {
                 checked = Qt.binding(() => section.sshOn);
@@ -263,6 +272,7 @@ ColumnLayout {
         FormCard.FormDelegateSeparator {}
         FormCard.FormSwitchDelegate {
             text: i18n("File sharing (SMB)")
+            enabled: section.busy === 0
             description: section.shareInstalled ? "" : i18n("Installs Samba first")
             checked: section.shareOn
             onToggled: {

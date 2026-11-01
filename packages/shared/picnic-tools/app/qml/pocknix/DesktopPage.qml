@@ -11,6 +11,17 @@ FormCard.FormCardPage {
 
     title: i18n("Desktop")
 
+    // The list as the CLI has it now, not as it was when the page opened.
+    function load() {
+        Shell.run(["pocknix-desktop-select", "list"], (code, out) => {
+            if (code === 0) {
+                desktops = window.desktopRows(out);
+            }
+        });
+    }
+
+    Component.onCompleted: load()
+
     FormCard.FormHeader {
         title: i18n("Desktop to use in desktop mode")
     }
@@ -31,9 +42,10 @@ FormCard.FormCardPage {
                     }
                     page.window.confirm(i18n("Switch to %1 now?", modelData.label),
                         i18n("This logs out of the current desktop, so open apps close: save your work first. Desktop mode then always starts %1.", modelData.label),
-                        i18n("Switch"), () => Shell.run(["pocknix-desktop-select", modelData.name, "--now"], (code) => {
+                        i18n("Switch"), () => Shell.run(["pocknix-desktop-select", modelData.name, "--now"], (code, out, err) => {
+                            page.load();
                             if (code !== 0) {
-                                page.window.message(i18n("Could not switch to %1", modelData.label), "");
+                                page.window.message(i18n("Could not switch to %1", modelData.label), page.window.tail(out + err, 3));
                             }
                         }));
                 }

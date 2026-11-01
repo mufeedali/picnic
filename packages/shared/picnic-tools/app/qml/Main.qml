@@ -19,9 +19,21 @@ Kirigami.ApplicationWindow {
 
     // Pages and sections act through these, so every confirmation and log looks the same.
 
+    // One question at a time: a double tap must not open two, and with them run an action twice.
+    property var openConfirm: null
+
     function confirm(title, text, okText, accepted) {
+        if (openConfirm) {
+            return;
+        }
         const dialog = promptComponent.createObject(root, {title: title, subtitle: text, okText: okText});
+        // Cleared on the answer, before the action runs: it may ask again (Try again).
+        const done = () => openConfirm = null;
+        dialog.accepted.connect(done);
+        dialog.rejected.connect(done);
+        dialog.closed.connect(done);
         dialog.accepted.connect(accepted);
+        openConfirm = dialog;
         dialog.open();
     }
 
@@ -31,6 +43,9 @@ Kirigami.ApplicationWindow {
 
     // A long command in its own page; done(exitCode, output) once it ends.
     function runTask(title, command, terminal, done) {
+        if (pageStack.layers.depth > 1) {
+            return;
+        }
         pageStack.layers.push(Qt.resolvedUrl("common/LogPage.qml"),
                               {title: title, command: command, terminal: terminal, done: done});
     }
@@ -45,6 +60,14 @@ Kirigami.ApplicationWindow {
             }
         }
         return out;
+    }
+
+    // pocknix-desktop-select list: name, label, "active" for the one desktop mode starts.
+    function desktopRows(text) {
+        return text.trim().split("\n").filter(l => l).map(l => {
+            const f = l.split("\t");
+            return {name: f[0], label: f[1], active: f[2] === "active"};
+        });
     }
 
     // The last few lines of a failed command, for its error message.
