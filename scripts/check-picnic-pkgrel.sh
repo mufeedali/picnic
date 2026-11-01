@@ -45,9 +45,8 @@ for conf in "${root}"/kernel/*/kernel.conf; do
   judge "kernel/${soc} KERNEL_PKGREL" "$(kernel_rel < "${conf}")" "${up}" "${d}"
 done
 
-# Versioned depends/conflicts on our own packages must hold against the tree's versions: a
-# renumbered pkgrel otherwise leaves a dependency unsatisfiable or a conflict firing. The kernel
-# recipe can't be sourced alone (its pkgrel comes from the build), so kernel.conf stands in for it.
+# Versioned depends/conflicts on our packages must hold against the tree's own versions.
+# kernel.conf stands in for the kernel recipe, which can't be sourced alone.
 declare -A ver
 re='^([a-z0-9@._+-]+)(<=|>=|=|<|>)(.+)$'
 while read -r name v; do ver[${name}]="${v}"; done < <(

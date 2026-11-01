@@ -4,9 +4,8 @@
 #include <QObject>
 #include <QTimer>
 
-// Drives the app's keyboard focus from any game controller (SDL3), while the app is active:
-// d-pad or left stick up/down moves between controls (Tab), left/right adjusts the focused one,
-// A presses it, B goes back. Nothing is read while another window has focus.
+// Controller to keyboard focus while the app is active: up/down = Tab, left/right adjust,
+// A presses, B goes back.
 class GamepadNavigator : public QObject
 {
     Q_OBJECT

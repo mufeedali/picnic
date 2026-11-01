@@ -70,8 +70,8 @@ level_temps() { curve_temps "$1" | awk '{ for (i = 7; i >= 1; i--) printf "%s ",
 
 KTRIPS="$(fan_trips)"
 
-# One trip per zone is only the kernel's fail-safe; this drives the curve from the mean CPU/GPU temperature,
-# as Android does (single sensors swing too fast for trips).
+# The kernel's one trip per zone is a fail-safe; the curve follows the mean CPU/GPU temperature,
+# as on Android, since single sensors swing too fast for trips.
 if [ -n "${KTRIPS}" ] && ! printf '%s\n' "${KTRIPS}" | awk '{ n[$1]++ } END { for (z in n) if (n[z] > 1) exit 0; exit 1 }'; then
   echo "pocknix-fancontrol: kernel holds $(printf '%s\n' "${KTRIPS}" | wc -l) fail-safe trips, driving the curve"
   CPU_SENSORS=""; GPU_SENSORS=""
