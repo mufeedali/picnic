@@ -1,0 +1,10 @@
+#!/bin/sh
+# Role "none" drops dwc3-qcom's VBUS-valid override, which tells the charger firmware a USB host
+# is present; asleep, it then charged at ~2.1 A instead of ~3.8 A. One write, ~1 ms.
+for r in /sys/class/usb_role/*-role-switch/role; do
+  [ -f "$r" ] || continue
+  mkdir -p /run/pocknix
+  cat "$r" > "/run/pocknix/usb-role.$(basename "$(dirname "$r")")"
+  echo none > "$r" 2>/dev/null || true
+done
+exit 0
