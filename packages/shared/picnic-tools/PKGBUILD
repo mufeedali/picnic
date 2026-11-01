@@ -12,7 +12,7 @@ url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 depends=('pocknix-snapshots' 'pocknix-base'
          'kdialog'                   # pocknix-installer-gui
-         'glibc' 'kcoreaddons' 'ki18n' 'kirigami' 'kirigami-addons' 'libstdc++' 'polkit'
+         'glibc' 'kcoreaddons' 'kdbusaddons' 'ki18n' 'kirigami' 'kirigami-addons' 'libstdc++' 'polkit'
          'qqc2-desktop-style' 'qt6-base' 'qt6-declarative'
          'sdl3'                      # controller navigation
          'util-linux')               # script: prompts of the CLIs that ask for typed confirmation
@@ -24,7 +24,7 @@ replaces=('pocknix-tools')
 conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
 # ./nodeps: depends= names Pocknix packages the build chroot need not have, so only these are
 # installed to build.
-makedepends=('cmake' 'extra-cmake-modules' 'kcoreaddons' 'ki18n' 'qt6-base' 'qt6-declarative' 'sdl3')
+makedepends=('cmake' 'extra-cmake-modules' 'kcoreaddons' 'kdbusaddons' 'ki18n' 'qt6-base' 'qt6-declarative' 'sdl3')
 install=picnic-tools.install
 backup=('etc/ssh/sshd_config.d/10-pocknix-no-root-login.conf'
         'etc/samba/smb.conf')

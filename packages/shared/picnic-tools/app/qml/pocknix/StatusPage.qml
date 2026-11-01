@@ -18,10 +18,15 @@ Kirigami.ScrollablePage {
         Shell.run(["pocknix-base", "status"], (c, out, err) => {
             status = (out + err).trim() || i18n("pocknix-base status printed nothing (exit code %1).", c);
         });
-        Shell.run(["pkexec", "/usr/bin/pocknix-rollback", "--list"], (c, out) => {
+        Shell.run(["pkexec", "/usr/bin/pocknix-rollback", "--list"], (c, out, err) => {
             const lines = out.trim().split("\n");
-            // Header first, then newest first.
-            snapshots = c === 0 && lines.length > 1 ? [lines[0]].concat(lines.slice(1).sort().reverse()).join("\n") : "";
+            if (c !== 0) {
+                snapshots = i18n("Could not list snapshots: %1", applicationWindow().tail(out + err, 2));
+            } else {
+                // Header first, then newest first.
+                snapshots = lines.length > 1 ? [lines[0]].concat(lines.slice(1).sort().reverse()).join("\n")
+                                             : i18n("None yet. One is taken before every update.");
+            }
         });
     }
 
@@ -39,14 +44,21 @@ Kirigami.ScrollablePage {
             text: i18n("Snapshots")
             visible: page.snapshots
         }
-        QQC2.Label {
+        Flickable {
             Layout.fillWidth: true
-            text: page.snapshots
+            implicitHeight: snapshotList.implicitHeight
             visible: page.snapshots
-            font.family: "monospace"
-            textFormat: Text.PlainText
-            wrapMode: Text.NoWrap
-            elide: Text.ElideRight
+            contentWidth: snapshotList.implicitWidth
+            flickableDirection: Flickable.HorizontalFlick
+            clip: true
+
+            QQC2.Label {
+                id: snapshotList
+                text: page.snapshots
+                font.family: "monospace"
+                textFormat: Text.PlainText
+                wrapMode: Text.NoWrap
+            }
         }
     }
 }

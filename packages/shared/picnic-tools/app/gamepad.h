@@ -26,6 +26,7 @@ Q_SIGNALS:
     void focusMoved();
 
 private:
+    void resume();
     void poll();
     void press(int direction, bool down);
     void repeat();

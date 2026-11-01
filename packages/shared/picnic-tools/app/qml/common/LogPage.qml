@@ -14,28 +14,34 @@ Kirigami.Page {
     property alias terminal: task.terminal
     property var done
 
+    readonly property var window: applicationWindow()
+
     padding: 0
 
-    // Leaving would end the command half way (pacman included).
+    // No Stop and no leaving: these commands (pacman, bootloader writes) must not end half way.
     onBackRequested: (event) => event.accepted = task.running
 
     actions: [
         Kirigami.Action {
-            text: i18n("Stop")
-            icon.name: "process-stop"
-            visible: task.running
-            onTriggered: task.stop()
-        },
-        Kirigami.Action {
             text: i18n("Close")
             icon.name: "dialog-close"
-            visible: !task.running
-            onTriggered: applicationWindow().pageStack.layers.pop()
+            visible: task.ended
+            onTriggered: page.window.pageStack.layers.pop()
         }
     ]
 
     Task {
         id: task
+        onRunningChanged: page.window.runningTasks += task.running ? 1 : -1
+        onOutputChanged: {
+            const flick = scroll.contentItem as Flickable;
+            // Follow the output unless scrolled up to read; decided before the text grows.
+            const following = flick.contentY + flick.height >= flick.contentHeight - Kirigami.Units.gridUnit;
+            log.text = task.output;
+            if (following) {
+                log.cursorPosition = log.length;
+            }
+        }
         onFinished: (code) => {
             if (page.done) {
                 page.done(code, task.output);
@@ -51,15 +57,10 @@ Kirigami.Page {
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            visible: !task.running
+            visible: task.ended
             position: Kirigami.InlineMessage.Header
             type: task.exitCode === 0 ? Kirigami.MessageType.Positive : Kirigami.MessageType.Error
             text: task.exitCode === 0 ? i18n("Done.") : i18n("Failed (exit code %1). The output below says why.", task.exitCode)
-            actions: Kirigami.Action {
-                text: i18n("Close")
-                icon.name: "dialog-close"
-                onTriggered: applicationWindow().pageStack.layers.pop()
-            }
         }
 
         QQC2.ScrollView {
@@ -72,11 +73,6 @@ Kirigami.Page {
                 readOnly: true
                 wrapMode: TextEdit.Wrap
                 font.family: "monospace"
-                text: task.output
-                // Follow the output unless scrolled up to read.
-                onTextChanged: if (scroll.QQC2.ScrollBar.vertical.position + scroll.QQC2.ScrollBar.vertical.size > 0.95) {
-                    cursorPosition = length;
-                }
             }
         }
 

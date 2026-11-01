@@ -9,6 +9,8 @@ Kirigami.ApplicationWindow {
 
     // "leds" opens on the stick LEDs (picnic-tools --leds).
     property string startPage
+    // Log pages whose command still runs: closing the window would kill it half way.
+    property int runningTasks: 0
 
     title: i18n("Picnic Tools")
     minimumWidth: Kirigami.Units.gridUnit * 18
@@ -69,11 +71,20 @@ Kirigami.ApplicationWindow {
         const margin = Kirigami.Units.gridUnit;
         const top = item.mapToItem(flick.contentItem, 0, 0).y;
         const bottom = top + item.height;
+        const maxY = Math.max(0, flick.contentHeight - flick.height);
         if (top - margin < flick.contentY) {
             flick.contentY = Math.max(0, top - margin);
         } else if (bottom + margin > flick.contentY + flick.height) {
-            flick.contentY = Math.min(flick.contentHeight - flick.height, bottom + margin - flick.height);
+            flick.contentY = Math.min(maxY, bottom + margin - flick.height);
         }
+    }
+
+    // The stick LEDs page, unless it is already on top (a second picnic-tools --leds).
+    function openLeds() {
+        if (pageStack.layers.depth > 1 || (pageStack.currentItem && pageStack.currentItem.objectName === "stickLeds")) {
+            return;
+        }
+        pageStack.push(Qt.resolvedUrl("picnic/StickLedsPage.qml"));
     }
 
     Component {
@@ -100,7 +111,14 @@ Kirigami.ApplicationWindow {
         pocknix.refresh();
     }
 
+    onClosing: (close) => {
+        if (runningTasks > 0) {
+            close.accepted = false;
+            showPassiveNotification(i18n("Wait for it to finish: closing now would stop it half way."));
+        }
+    }
+
     Component.onCompleted: if (startPage === "leds") {
-        pageStack.push(Qt.resolvedUrl("picnic/StickLedsPage.qml"));
+        openLeds();
     }
 }

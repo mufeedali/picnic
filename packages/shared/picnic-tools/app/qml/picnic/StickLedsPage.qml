@@ -10,6 +10,7 @@ import org.picnic.tools
 FormCard.FormCardPage {
     id: page
 
+    objectName: "stickLeds"
     title: i18n("Stick LEDs")
 
     readonly property var leds: Leds.state
@@ -61,6 +62,17 @@ FormCard.FormCardPage {
                             border.width: Qt.colorEqual(page.colour, swatch.modelData) ? 3 : 1
                             border.color: Qt.colorEqual(page.colour, swatch.modelData)
                                 ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                        }
+                        // Where a controller or keyboard is: a ring outside the swatch.
+                        background: Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width + Kirigami.Units.smallSpacing * 2
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: Kirigami.Theme.focusColor
+                            visible: swatch.visualFocus
                         }
                     }
                 }

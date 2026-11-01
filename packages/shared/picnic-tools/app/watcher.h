@@ -26,6 +26,8 @@ Q_SIGNALS:
     void changed();
 
 private:
+    void rewatch();
+
     QFileSystemWatcher m_watcher;
     QTimer m_settle;
     QString m_path;

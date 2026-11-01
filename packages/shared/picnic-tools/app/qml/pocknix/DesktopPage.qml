@@ -21,6 +21,8 @@ FormCard.FormCardPage {
             delegate: FormCard.FormRadioDelegate {
                 required property var modelData
                 text: modelData.label
+                // The mark follows the active desktop, not the last tap: a cancelled switch keeps it.
+                autoExclusive: false
                 checked: modelData.active
                 onToggled: {
                     checked = Qt.binding(() => modelData.active);

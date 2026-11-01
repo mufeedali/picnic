@@ -3,8 +3,10 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QQuickWindow>
 
 #include <KAboutData>
+#include <KDBusService>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
@@ -25,6 +27,10 @@ int main(int argc, char *argv[])
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
     }
 
+    // One window: a second launch (the quick setting again) raises this one. Without a session
+    // bus every launch is its own window.
+    KDBusService service(KDBusService::Unique | KDBusService::NoExitOnFailure);
+
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     // picnic-tools --leds opens on the stick LEDs (the quick setting's long press).
@@ -36,6 +42,16 @@ int main(int argc, char *argv[])
     }
 
     QObject *window = engine.rootObjects().first();
+    QObject::connect(&service, &KDBusService::activateRequested, window, [window](const QStringList &arguments) {
+        if (arguments.contains(QStringLiteral("--leds"))) {
+            QMetaObject::invokeMethod(window, "openLeds");
+        }
+        if (auto *quickWindow = qobject_cast<QQuickWindow *>(window)) {
+            quickWindow->show();
+            quickWindow->raise();
+            quickWindow->requestActivate();
+        }
+    });
     GamepadNavigator gamepad;
     QObject::connect(&gamepad, &GamepadNavigator::backRequested, window, [window]() {
         QMetaObject::invokeMethod(window, "goBack");

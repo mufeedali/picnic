@@ -59,10 +59,17 @@ ColumnLayout {
         });
         Shell.run(["sh", "-c", modeScript], (c, out) => mode = out.trim());
         Shell.run(["sh", "-c", internalScript], (c) => internalCandidate = c === 0);
+    }
+
+    // A root GPT scan: at start and after a bootloader run, not on every return to the window.
+    function refreshAbl() {
         Shell.run(["pkexec", "/usr/bin/pocknix-update-abl", "--status"], (c, out) => abl = window.keyValues(out));
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh();
+        refreshAbl();
+    }
 
     // pkexec <argv>, then ok(output) or an error naming what failed.
     function privileged(argv, failure, ok) {
@@ -201,7 +208,8 @@ ColumnLayout {
                     }
                     // Outside a desktop session there is nothing to log out of: just make it the pick.
                     if (!Shell.env("DESKTOP_SESSION")) {
-                        Shell.run(["pocknix-desktop-select", "plasma"]);
+                        Shell.run(["pocknix-desktop-select", "plasma"], () => refresh());
+                        window.message(i18n("Desktop Plasma is installed"), i18n("Desktop mode starts it from now on."));
                         return;
                     }
                     window.confirm(i18n("Desktop Plasma is installed"),
@@ -228,12 +236,15 @@ ColumnLayout {
 
     // The CLI keeps its own typed FLASH/REPAIR confirmation.
     function updateBootloader() {
-        const ver = abl.shipped_version;
+        const ver = abl.shipped_version || "";
         const text = abl.state === "gptrepair"
             ? i18n("This device's partition table is damaged and must be repaired before the bootloader can be installed. Many Retroid units ship this way. Only a single 4 KB header is rewritten, from this disk's own backup copy; no partition contents are touched and the original is kept.\n\nAfterwards the bootloader (ABL) %1 is installed, which rewrites both bootloader slots.\n\nKeep the device plugged in. You confirm each step on the next page.", ver)
             : i18n("Replace the device bootloader (ABL) with the ROCKNIX %1 build Pocknix ships? This rewrites both bootloader slots on internal storage. If it is interrupted the device will not boot and needs a PC to recover.\n\nKeep it plugged in. The current bootloader is backed up to the boot partition first, and each slot is verified after writing. The next page asks you to type FLASH.", ver);
         window.confirm(i18n("Update the bootloader?"), text, i18n("Continue"),
-            () => window.runTask(i18n("Bootloader"), ["pkexec", "/usr/bin/pocknix-update-abl"], true, () => refresh()));
+            () => window.runTask(i18n("Bootloader"), ["pkexec", "/usr/bin/pocknix-update-abl"], true, () => {
+                refresh();
+                refreshAbl();
+            }));
     }
 
     FormCard.FormHeader {

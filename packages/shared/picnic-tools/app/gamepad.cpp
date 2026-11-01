@@ -37,6 +37,7 @@ GamepadNavigator::GamepadNavigator(QObject *parent)
     // Polling only while active: no wakeups from a backgrounded app.
     auto follow = [this](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
+            resume();
             m_poll.start();
         } else {
             m_poll.stop();
@@ -55,13 +56,40 @@ GamepadNavigator::~GamepadNavigator()
     }
 }
 
+// Input from while another window had focus (a game, say) is not for this app: drop it, so
+// coming back does not replay presses onto whatever has focus.
+void GamepadNavigator::resume()
+{
+    SDL_PumpEvents();
+    SDL_FlushEvents(SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_FINGER_DOWN - 1);
+    m_stickX = 0;
+    m_stickY = 0;
+    // Flushing took any added events with it.
+    int count = 0;
+    if (SDL_JoystickID *ids = SDL_GetGamepads(&count)) {
+        for (int i = 0; i < count; ++i) {
+            if (!SDL_GetGamepadFromID(ids[i])) {
+                SDL_OpenGamepad(ids[i]);
+            }
+        }
+        SDL_free(ids);
+    }
+}
+
 void GamepadNavigator::poll()
 {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
         case SDL_EVENT_GAMEPAD_ADDED:
-            SDL_OpenGamepad(event.gdevice.which);
+            if (!SDL_GetGamepadFromID(event.gdevice.which)) {
+                SDL_OpenGamepad(event.gdevice.which);
+            }
+            break;
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            if (SDL_Gamepad *pad = SDL_GetGamepadFromID(event.gdevice.which)) {
+                SDL_CloseGamepad(pad);
+            }
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP: {

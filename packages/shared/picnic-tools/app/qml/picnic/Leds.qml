@@ -14,14 +14,24 @@ QtObject {
 
     signal failed()
 
+    // The settings picnic-leds printed, or null when it printed something else.
+    function parse(out) {
+        try {
+            const s = JSON.parse(out);
+            return s && s.left ? s : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function refresh() {
         if (!installed) {
             return;
         }
         Shell.run(["picnic-leds", "status"], (code, out) => {
-            try {
-                state = JSON.parse(out);
-            } catch (e) {
+            const s = parse(out);
+            if (s) {
+                state = s;
             }
         });
     }
@@ -29,12 +39,13 @@ QtObject {
     // Every change goes through picnic-leds, which prints the settings it leaves.
     function set(args) {
         Shell.run(["pkexec", "/usr/bin/picnic-leds"].concat(args), (code, out) => {
-            if (code !== 0) {
+            const s = code === 0 ? parse(out) : null;
+            if (!s) {
                 failed();
                 refresh();
                 return;
             }
-            state = JSON.parse(out);
+            state = s;
             // Picking a colour or brightness means wanting to see it.
             if (!state.enabled && args[0] !== "off") {
                 set(["on"]);

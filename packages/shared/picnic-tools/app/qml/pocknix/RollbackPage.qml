@@ -12,6 +12,7 @@ FormCard.FormCardPage {
     property bool internal: false
     property var snapshots: []
     property bool loaded: false
+    property string error
 
     title: internal ? i18n("Roll back the internal install") : i18n("Roll back")
 
@@ -19,7 +20,8 @@ FormCard.FormCardPage {
     readonly property var window: applicationWindow()
 
     // pocknix-rollback --list: a header, then id, date, time, ok, kernel, targets...
-    Component.onCompleted: Shell.run(["pkexec", "/usr/bin/pocknix-rollback"].concat(flag, ["--list"]), (c, out) => {
+    Component.onCompleted: Shell.run(["pkexec", "/usr/bin/pocknix-rollback"].concat(flag, ["--list"]), (c, out, err) => {
+        error = c === 0 ? "" : window.tail(out + err, 3);
         snapshots = c !== 0 ? [] : out.trim().split("\n").slice(1).filter(l => l.trim()).map(l => {
             const f = l.trim().split(/\s+/);
             return {id: f[0], when: f[1] + " " + f[2], kernel: f[4] === "yes", what: f.slice(5).join(" ")};
@@ -52,8 +54,13 @@ FormCard.FormCardPage {
 
     FormCard.FormCard {
         FormCard.FormTextDelegate {
+            visible: !page.loaded
+            text: i18n("Loading…")
+        }
+        FormCard.FormTextDelegate {
             visible: page.loaded && page.snapshots.length === 0
-            text: i18n("No snapshots found. Snapshots are taken automatically before every update.")
+            text: page.error ? i18n("Could not list the snapshots.") : i18n("No snapshots found. Snapshots are taken automatically before every update.")
+            description: page.error
         }
         Repeater {
             model: page.snapshots

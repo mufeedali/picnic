@@ -25,6 +25,8 @@ void Shell::run(const QStringList &argv, const QJSValue &callback)
             done(-1);
         }
     });
+    // No stdin: a tool that waits for input would hang here forever.
+    process->setStandardInputFile(QProcess::nullDevice());
     process->start(argv.first(), argv.mid(1));
 }
 
@@ -50,24 +52,42 @@ Task::Task(QObject *parent)
     connect(&m_process, &QProcess::readyReadStandardOutput, this, [this]() {
         append(m_process.readAllStandardOutput());
     });
-    connect(&m_process, &QProcess::stateChanged, this, &Task::runningChanged);
-    connect(&m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        m_exitCode = status == QProcess::NormalExit ? code : -1;
-        if (!m_line.isEmpty()) {
-            m_output += m_line + QLatin1Char('\n');
-            m_line.clear();
+    // Starting -> Running is no change to running().
+    connect(&m_process, &QProcess::stateChanged, this, [this]() {
+        if (running() != m_wasRunning) {
+            m_wasRunning = running();
+            Q_EMIT runningChanged();
         }
-        Q_EMIT outputChanged();
-        Q_EMIT finished(m_exitCode);
+    });
+    connect(&m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        end(status == QProcess::NormalExit ? code : -1);
     });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             m_output += QStringLiteral("Could not start %1\n").arg(m_command.value(0));
-            m_exitCode = -1;
-            Q_EMIT outputChanged();
-            Q_EMIT finished(m_exitCode);
+            end(-1);
         }
     });
+}
+
+// The app quitting mid-command: the process's last state change must not reach QML that is
+// already being torn down.
+Task::~Task()
+{
+    m_process.disconnect(this);
+}
+
+void Task::end(int exitCode)
+{
+    if (!m_line.isEmpty()) {
+        m_output += m_line + QLatin1Char('\n');
+        m_line.clear();
+    }
+    m_carry.clear();
+    m_exitCode = exitCode;
+    m_ended = true;
+    Q_EMIT outputChanged();
+    Q_EMIT finished(m_exitCode);
 }
 
 bool Task::running() const
@@ -89,7 +109,10 @@ void Task::start()
     }
     m_output.clear();
     m_line.clear();
+    m_carry.clear();
+    m_decoder.resetState();
     m_exitCode = -1;
+    m_ended = false;
     Q_EMIT outputChanged();
     if (m_terminal) {
         QStringList quoted;
@@ -100,6 +123,7 @@ void Task::start()
         m_process.start(QStringLiteral("script"),
                         {QStringLiteral("-qefc"), quoted.join(QLatin1Char(' ')), QStringLiteral("/dev/null")});
     } else {
+        m_process.setStandardInputFile(QProcess::nullDevice());
         m_process.start(m_command.first(), m_command.mid(1));
     }
 }
@@ -111,18 +135,18 @@ void Task::write(const QString &line)
     }
 }
 
-void Task::stop()
-{
-    if (running()) {
-        m_process.terminate();
-    }
-}
-
 void Task::append(const QByteArray &data)
 {
     // Colours and cursor moves out; a bare \r (a progress bar redrawing) starts the line over.
     static const QRegularExpression escapes(QStringLiteral("\x1b(\\[[0-9;?]*[ -/]*[@-~]|\\][^\x07]*\x07|[()][0-9A-B])"));
-    QString text = QString::fromUtf8(data);
+    QString text = m_carry + QString(m_decoder.decode(data));
+    m_carry.clear();
+    const qsizetype esc = text.lastIndexOf(QChar(0x1b));
+    if (esc >= 0 && text.size() - esc < 64
+        && !escapes.match(text, esc, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption).hasMatch()) {
+        m_carry = text.mid(esc);
+        text.truncate(esc);
+    }
     text.remove(escapes);
     text.replace(QLatin1String("\r\n"), QLatin1String("\n"));
     for (const QChar c : std::as_const(text)) {
@@ -134,6 +158,12 @@ void Task::append(const QByteArray &data)
         } else {
             m_line += c;
         }
+    }
+    // The page re-lays the whole log on every change: keep the last ~4000 lines' worth.
+    constexpr qsizetype keep = 256 * 1024;
+    if (m_output.size() > keep) {
+        const qsizetype cut = m_output.indexOf(QLatin1Char('\n'), m_output.size() - keep);
+        m_output.remove(0, cut < 0 ? m_output.size() - keep : cut + 1);
     }
     Q_EMIT outputChanged();
 }
