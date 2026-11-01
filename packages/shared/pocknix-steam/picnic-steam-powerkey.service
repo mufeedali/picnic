@@ -1,0 +1,9 @@
+[Unit]
+Description=picnic: Steam handles the power key in game mode
+PartOf=pocknix-game-session.target
+
+[Service]
+# The lock lives as long as the handler: if it dies, the key goes back to logind.
+ExecStart=/usr/bin/systemd-inhibit --what=handle-power-key --mode=block --who=Steam --why="Steam handles the power key in game mode" /usr/lib/pocknix/picnic-steam-powerkey
+Restart=always
+RestartSec=1

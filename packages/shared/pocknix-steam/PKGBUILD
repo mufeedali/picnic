@@ -2,7 +2,7 @@
 # gamescope launcher, and the ARM-Proton compat-tool plumbing.
 pkgname=pocknix-steam
 pkgver=0.1.0
-pkgrel=76.1
+pkgrel=76.2
 pkgdesc="Native ARM64 Steam Big Picture (gamescope) for the RP6 — installer + launcher"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -28,10 +28,11 @@ source=('pocknix-steam-install' 'pocknix-steam' 'pocknix-steam-splash' 'pocknix-
         'pocknix-game-launch' 'pocknix-steam-env' 'pocknix-steam-channel' 'pocknix-proton-wrapper' 'fex-profiles.json'
         'pocknix-guestos-mount' 'pocknix-guestos.service' 'graphics_provider.json'
         'pocknix-steam-storage' 'pocknix_cdp.py'
-        'pocknix-vpower' 'pocknix-vpower.service' 'pocknix-vpower.conf')
+        'pocknix-vpower' 'pocknix-vpower.service' 'pocknix-vpower.conf'
+        'picnic-steam-powerkey' 'picnic-steam-powerkey.service')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-steam-install" "${pkgdir}/usr/bin/pocknix-steam-install"
@@ -70,4 +71,8 @@ package() {
   install -d "${pkgdir}/usr/lib/systemd/user/pocknix-game-session.target.wants"
   ln -sf "../pocknix-vpower.service" \
     "${pkgdir}/usr/lib/systemd/user/pocknix-game-session.target.wants/pocknix-vpower.service"
+  install -Dm755 "${srcdir}/picnic-steam-powerkey"         "${pkgdir}/usr/lib/pocknix/picnic-steam-powerkey"
+  install -Dm644 "${srcdir}/picnic-steam-powerkey.service" "${pkgdir}/usr/lib/systemd/user/picnic-steam-powerkey.service"
+  ln -sf "../picnic-steam-powerkey.service" \
+    "${pkgdir}/usr/lib/systemd/user/pocknix-game-session.target.wants/picnic-steam-powerkey.service"
 }
