@@ -9,7 +9,9 @@
 
 Prints the resulting settings. Shares /etc/pocknix/led.json with Pocknix Control.
 """
+import fcntl
 import json
+import os
 import sys
 
 sys.path.insert(0, "/usr/share/decky-plugins/PocknixControl/py_modules")
@@ -21,10 +23,25 @@ def usage():
     sys.exit(2)
 
 
+# Each change reads led.json and writes it back: two callers at once (Picnic Tools and the
+# quick setting) would lose one change. Reads need no lock; led.py replaces the file atomically.
+LOCK = "/run/lock/picnic-leds.lock"
+
+
+def lock():
+    try:
+        fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+    except PermissionError:
+        return  # not root: the write itself fails and says so
+    fcntl.flock(fd, fcntl.LOCK_EX)
+
+
 def main(argv):
     if not argv:
         usage()
     cmd, args = argv[0], argv[1:]
+    if cmd != "status":
+        lock()
     if cmd == "status":
         data = led.led_config()
     elif cmd in ("on", "off", "toggle"):
