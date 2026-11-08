@@ -1,29 +1,83 @@
-# es-de — the ES-DE frontend, vendored from upstream's official aarch64 AppImage. A source
-# build is not an option: it hard-depends on freeimage, which ALARM has no aarch64 build of.
-# The source URL's package_files id is NOT immutable — on a 404 take the new id from the
-# release page's "ES-DE_aarch64.AppImage" link and bump the sha256 with it.
+# es-de — the ES-DE frontend, built on the base's sdl2-compat: the AppImage's own SDL2 drew it
+# blurred on scaled Wayland outputs and its libs clashed with the system's (patches: PATCHES.md).
+# ALARM has no aarch64 freeimage or libgit2, so both are built here and linked in statically.
 pkgname=es-de
 pkgver=3.5.0
-pkgrel=2
-pkgdesc="ES-DE frontend for browsing and launching games (official aarch64 AppImage)"
+pkgrel=2.1
+_freeimagever=3.18.0
+_libgit2ver=1.9.4
+pkgdesc="ES-DE frontend for browsing and launching games (sharp on scaled Wayland outputs)"
 arch=('aarch64')
 url="https://es-de.org"
-license=('MIT')
+license=('MIT' 'FreeImage' 'GPL-2.0-only WITH GCC-exception-2.0')
 provides=('emulationstation-de')
 conflicts=('emulationstation-de')
-depends=('fuse2')
-options=('!strip')
-source=("ES-DE-${pkgver}.AppImage::https://gitlab.com/es-de/emulationstation-de/-/package_files/357718204/download"
+depends=('alsa-lib' 'bluez-libs' 'curl' 'ffmpeg' 'freetype2' 'gcc-libs' 'glibc' 'harfbuzz' 'icu'
+         'libglvnd' 'openssl' 'poppler' 'pugixml' 'sdl2-compat' 'zlib')
+makedepends=('cmake' 'gettext')
+# Links the base's ffmpeg, icu and poppler sonames: a base move must rebuild it, so -Syu stops.
+conflicts+=('pocknix-base-lock<20261023.1' 'pocknix-base-lock>20261023.1')
+source=("https://gitlab.com/es-de/emulationstation-de/-/archive/v${pkgver}/emulationstation-de-v${pkgver}.tar.gz"
+        "https://downloads.sourceforge.net/project/freeimage/Source%20Distribution/${_freeimagever}/FreeImage${_freeimagever//./}.zip"
+        "libgit2-${_libgit2ver}.tar.gz::https://github.com/libgit2/libgit2/archive/refs/tags/v${_libgit2ver}.tar.gz"
+        '0001-renderer-render-at-the-physical-resolution-on-scaled-outputs.patch'
         'es-de-wrapper'
         'es-de.desktop'
         'es-de-icon.png')
-sha256sums=('b6d34657842db89628d5bc42ed465b605108b45cb1d16b15332d6c9f60136a4b' 'SKIP' 'SKIP' 'SKIP')
-noextract=("ES-DE-${pkgver}.AppImage")
+sha256sums=('3f35aaebaf65ab267d347d0957028af50e0413323277f8ae2b74fcfb836c6f7f'
+            'f41379682f9ada94ea7b34fe86bf9ee00935a3147be41b6569c9605a53e438fd'
+            '824b73bd13647800fe4b566a1008ae77fea0e3e3424edab632fcfd8c0b14ba8b'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+
+prepare() {
+  # native rendering on fractionally scaled outputs; mechanism and drop condition in the header.
+  patch -Np1 -d "emulationstation-de-v${pkgver}" < "${srcdir}/0001-renderer-render-at-the-physical-resolution-on-scaled-outputs.patch"
+}
+
+build() {
+  local deps="${srcdir}/deps"
+  mkdir -p "${deps}/include" "${deps}/lib"
+
+  # FreeImage bundles old codecs: hidden (WebP forces default) so ffmpeg and poppler keep the
+  # system's; its code predates GCC 14 and C++17, and its libpng omits the NEON sources.
+  (
+    local hide="-fPIC -fvisibility=hidden -DWEBP_EXTERN=extern -DPNG_ARM_NEON_OPT=0 -w"
+    export CFLAGS="${CFLAGS} ${hide} -std=gnu17 -fpermissive"
+    export CXXFLAGS="${CXXFLAGS} ${hide} -std=gnu++14"
+    make -C FreeImage -f Makefile.gnu libfreeimage.a
+  )
+  install -m644 FreeImage/libfreeimage.a "${deps}/lib/"
+  install -m644 FreeImage/Source/FreeImage.h "${deps}/include/"
+
+  # ES-DE uses libgit2 only to fetch themes over HTTPS.
+  cmake -B build-libgit2 -S "libgit2-${_libgit2ver}" -Wno-dev \
+    -D CMAKE_BUILD_TYPE=None -D CMAKE_INSTALL_PREFIX="${deps}" -D CMAKE_INSTALL_LIBDIR=lib \
+    -D CMAKE_C_FLAGS="${CFLAGS} -fvisibility=hidden" -D BUILD_SHARED_LIBS=OFF \
+    -D BUILD_TESTS=OFF -D BUILD_CLI=OFF -D USE_SSH=OFF -D USE_GSSAPI=OFF \
+    -D USE_HTTPS=OpenSSL -D USE_HTTP_PARSER=builtin -D REGEX_BACKEND=builtin -D USE_BUNDLED_ZLIB=OFF
+  cmake --build build-libgit2
+  cmake --install build-libgit2
+
+  # pacman owns updates, so the in-app updater is off.
+  cmake -B build -S "emulationstation-de-v${pkgver}" -Wno-dev \
+    -D CMAKE_BUILD_TYPE=Release -D CMAKE_INSTALL_PREFIX=/opt/pocknix/es-de -D APPLICATION_UPDATER=OFF \
+    -D FreeImage_INCLUDE_DIR="${deps}/include" \
+    -D FreeImage_LIBRARY_REL="${deps}/lib/libfreeimage.a" -D FreeImage_LIBRARY_DBG="${deps}/lib/libfreeimage.a" \
+    -D GIT2_INCLUDE_PATH="${deps}/include" -D GIT2_LIBRARY:STRING="${deps}/lib/libgit2.a;ssl;crypto;z"
+  cmake --build build
+}
 
 package() {
-  install -Dm755 "${srcdir}/ES-DE-${pkgver}.AppImage" "${pkgdir}/opt/pocknix/es-de/ES-DE.AppImage"
+  DESTDIR="${pkgdir}" cmake --install build
+  # The desktop entry and icon below replace upstream's; the man page is outside MANPATH.
+  rm -r "${pkgdir}/opt/pocknix/es-de/share/"{applications,icons,man,metainfo,pixmaps}
   install -Dm755 "${srcdir}/es-de-wrapper" "${pkgdir}/usr/bin/es-de"
-  # The AppImage hides its icon inside the squashfs, so the desktop entry needs its own copy.
   install -Dm644 "${srcdir}/es-de-icon.png" "${pkgdir}/opt/pocknix/es-de/icon.png"
   install -Dm644 "${srcdir}/es-de.desktop" "${pkgdir}/usr/share/applications/es-de.desktop"
+  install -Dm644 "emulationstation-de-v${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 FreeImage/license-fi.txt "${pkgdir}/usr/share/licenses/${pkgname}/FreeImage-license-fi.txt"
+  install -Dm644 "libgit2-${_libgit2ver}/COPYING" "${pkgdir}/usr/share/licenses/${pkgname}/libgit2-COPYING"
 }

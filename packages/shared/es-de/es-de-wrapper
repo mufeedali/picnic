@@ -5,4 +5,4 @@ if [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
 fi
 
-exec /opt/pocknix/es-de/ES-DE.AppImage "$@"
+exec /opt/pocknix/es-de/bin/es-de "$@"

@@ -1,0 +1,99 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] renderer: render at the physical resolution on scaled Linux
+ outputs
+
+On a Wayland output with a scale factor, SDL2 sizes a fullscreen window in
+logical units: 768x432 on a 1920x1080 panel scaled by 2.5. Without
+SDL_WINDOW_ALLOW_HIGHDPI the GL drawable is that small too, and the
+compositor stretches it to the panel, blurred and with visible 2.5-pixel
+steps. That is what upstream's AppImage, with its own SDL 2.32, shows.
+
+Ask for high DPI on Linux as ES-DE already does on macOS, then size the
+window, screen, padding and offsets from SDL's drawable size. macOS
+multiplies by a whole factor; here the factor is drawable / window, which
+can be fractional, so the window takes the drawable size exactly and the
+rest is rounded. The log reports the physical size the way macOS does:
+"Application resolution: 768x432 (physical resolution 1920x1080)".
+
+sdl2-compat on SDL3 sizes Wayland windows in pixels already (its
+SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY default), giving a factor of 1, as do
+unscaled outputs and gamescope; this keeps ES-DE sharp when that default
+is turned off (the variable set to 0) or ES-DE runs on a real SDL2.
+
+Input is unaffected: on Linux ES-DE handles neither mouse nor touch
+events (its touch overlay is Android and iOS only, and uses normalised
+finger coordinates).
+
+Drop when upstream ES-DE renders at the drawable size on Linux, or when
+no SDL ES-DE can run on sizes Wayland windows in logical units.
+---
+ es-core/src/renderers/Renderer.cpp | 42 ++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 40 insertions(+), 2 deletions(-)
+
+--- a/es-core/src/renderers/Renderer.cpp
++++ b/es-core/src/renderers/Renderer.cpp
+@@ -8,6 +8,8 @@
+ 
+ #include "renderers/Renderer.h"
+ 
++#include <cmath>
++
+ #include "ImageIO.h"
+ #include "Log.h"
+ #include "Settings.h"
+@@ -239,10 +241,13 @@
+     else
+         windowFlags = SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL;
+ #else
++    // On a scaled Wayland output the window is sized in logical units; without high DPI the
++    // drawable is that small too and the compositor stretches it.
+     if (!userResolution)
+-        windowFlags = SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_OPENGL;
++        windowFlags =
++            SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL;
+     else
+-        windowFlags = SDL_WINDOW_OPENGL;
++        windowFlags = SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL;
+ #endif
+ 
+     if ((mSDLWindow = SDL_CreateWindow("ES-DE", SDL_WINDOWPOS_UNDEFINED_DISPLAY(displayIndex),
+@@ -292,6 +297,39 @@
+     mScreenOffsetX *= scaleFactor;
+     mScreenOffsetY *= scaleFactor;
+ 
++#elif defined(__linux__) && !defined(__ANDROID__)
++    // Unlike macOS the scale can be fractional (2.5), so the window takes the drawable size
++    // exactly and the rest is scaled by drawable / window rather than by a whole factor.
++    int drawableWidth {0};
++    int drawableHeight {0};
++    SDL_GL_GetDrawableSize(mSDLWindow, &drawableWidth, &drawableHeight);
++    const float scale {mWindowWidth > 0 && drawableWidth > 0 ?
++                           static_cast<float>(drawableWidth) / static_cast<float>(mWindowWidth) :
++                           1.0f};
++    const auto scaled = [scale](int value) {
++        return static_cast<int>(std::round(static_cast<float>(value) * scale));
++    };
++
++    LOG(LogInfo) << "Display resolution: " << std::to_string(displayMode.w) << "x"
++                 << std::to_string(displayMode.h) << " (physical resolution "
++                 << std::to_string(scaled(displayMode.w)) << "x"
++                 << std::to_string(scaled(displayMode.h)) << ")";
++    LOG(LogInfo) << "Display refresh rate: " << std::to_string(displayMode.refresh_rate) << " Hz";
++    LOG(LogInfo) << "Application resolution: " << std::to_string(sScreenWidth) << "x"
++                 << std::to_string(sScreenHeight) << " (physical resolution "
++                 << std::to_string(scaled(sScreenWidth)) << "x"
++                 << std::to_string(scaled(sScreenHeight)) << ")";
++
++    if (drawableWidth > 0 && drawableHeight > 0) {
++        mWindowWidth = drawableWidth;
++        mWindowHeight = drawableHeight;
++    }
++    sScreenWidth = scaled(sScreenWidth);
++    sScreenHeight = scaled(sScreenHeight);
++    mPaddingWidth = scaled(mPaddingWidth);
++    mPaddingHeight = scaled(mPaddingHeight);
++    mScreenOffsetX = scaled(mScreenOffsetX);
++    mScreenOffsetY = scaled(mScreenOffsetY);
+ #else
+     LOG(LogInfo) << "Display resolution: " << std::to_string(displayMode.w) << "x"
+                  << std::to_string(displayMode.h);
