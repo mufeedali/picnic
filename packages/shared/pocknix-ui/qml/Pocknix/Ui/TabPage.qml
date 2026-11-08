@@ -10,6 +10,8 @@ Flickable {
     property string title
     // theme icon name for the rail
     property string icon
+    // Picnic: false leaves the page off the rail, e.g. while what it drives is missing.
+    property bool available: true
     default property alias content: column.data
 
     contentWidth: width

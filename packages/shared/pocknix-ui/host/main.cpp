@@ -1,4 +1,4 @@
-// pocknix-ui-host <app> | <path/to/Main.qml> - started through the pocknix-ui wrapper only.
+// pocknix-ui-host <app> | <path/to/Main.qml> [args] - started through the pocknix-ui wrapper only.
 #include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
@@ -11,9 +11,11 @@
 
 #include <cstdio>
 
+#include "picnic-gamepad.h"
+
 int main(int argc, char *argv[])
 {
-    const QString arg = argc == 2 ? QString::fromLocal8Bit(argv[1]) : QString();
+    const QString arg = argc >= 2 ? QString::fromLocal8Bit(argv[1]) : QString();
     QString name = arg;
     QString qml;
     if (arg.contains(u'/')) {
@@ -23,7 +25,7 @@ int main(int argc, char *argv[])
         qml = QStringLiteral("/usr/share/pocknix-%1/qml/Main.qml").arg(arg);
     }
     if (qml.isEmpty()) {
-        std::fputs("usage: pocknix-ui <app> | <path/to/Main.qml>\n", stderr);
+        std::fputs("usage: pocknix-ui <app> | <path/to/Main.qml> [args]\n", stderr);
         return 2;
     }
 
@@ -63,5 +65,17 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.load(QUrl::fromLocalFile(qml));
+
+    // Picnic: controller navigation, for apps whose window offers the hooks.
+    GamepadNavigator gamepad;
+    if (!engine.rootObjects().isEmpty()) {
+        QObject *window = engine.rootObjects().first();
+        QObject::connect(&gamepad, &GamepadNavigator::focusMoved, window, [window] {
+            QMetaObject::invokeMethod(window, "ensureFocusVisible");
+        });
+        QObject::connect(&gamepad, &GamepadNavigator::pageRequested, window, [window](int step) {
+            QMetaObject::invokeMethod(window, "stepPage", Q_ARG(QVariant, step));
+        });
+    }
     return app.exec();
 }

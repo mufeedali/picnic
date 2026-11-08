@@ -2,10 +2,11 @@ cmake_minimum_required(VERSION 3.25)
 project(pocknix-ui LANGUAGES CXX)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui Qml Quick QuickControls2)
+find_package(SDL3 REQUIRED CONFIG)
 qt_standard_project_setup(REQUIRES 6.8)
 
-qt_add_executable(pocknix-ui-host host/main.cpp)
-target_link_libraries(pocknix-ui-host PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+qt_add_executable(pocknix-ui-host host/main.cpp host/picnic-gamepad.h host/picnic-gamepad.cpp)
+target_link_libraries(pocknix-ui-host PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 SDL3::SDL3)
 # The generated type registrations include the headers by bare name.
 target_include_directories(pocknix-ui-host PRIVATE host)
 

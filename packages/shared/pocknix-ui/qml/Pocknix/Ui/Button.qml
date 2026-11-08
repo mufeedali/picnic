@@ -17,7 +17,8 @@ QQC2.Button {
         implicitWidth: Theme.touchTarget * 2
         radius: Theme.radius
         color: !control.enabled ? "transparent" : control.down ? Qt.tint(control.fill, "#26ffffff") : control.fill
-        border.width: 1
-        border.color: control.enabled ? "transparent" : Theme.border
+        // Picnic: a controller's focus shows as an accent ring.
+        border.width: control.visualFocus ? 2 : 1
+        border.color: control.visualFocus ? Theme.accent : control.enabled ? "transparent" : Theme.border
     }
 }
