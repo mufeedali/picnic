@@ -74,6 +74,9 @@ AppWindow {
     AdvancedPage {
         app: app
     }
+    PicnicStickLedsPage {
+        app: app
+    }
 
 
     LogSheet {
