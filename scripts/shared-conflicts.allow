@@ -37,3 +37,5 @@ plasma-mobile :: conflicts=pocknix-base-lock<20261023.1 :: built against base 20
 plasma-mobile :: conflicts=pocknix-base-lock>20261023.1 :: pairs the < row
 powerdevil :: conflicts=pocknix-base-lock<20261023.1 :: built against base 20261023.1 and shadows its build: an older or newer base must rebuild it first, so -Syu stops on a base move
 powerdevil :: conflicts=pocknix-base-lock>20261023.1 :: pairs the < row
+retroarch :: conflicts=pocknix-base-lock<20261023.1 :: built against base 20261023.1 and shadows its build: an older or newer base must rebuild it first, so -Syu stops on a base move
+retroarch :: conflicts=pocknix-base-lock>20261023.1 :: pairs the < row

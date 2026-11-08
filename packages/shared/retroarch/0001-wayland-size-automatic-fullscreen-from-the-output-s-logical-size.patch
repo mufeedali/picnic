@@ -1,0 +1,109 @@
+From: Mufeed Ali <me@mufeed.dev>
+Subject: [PATCH] wayland: size automatic fullscreen from the output's logical
+ size
+
+With video_fullscreen_x/y = 0 the video drivers take the fullscreen
+size from the context's first get_video_size call and pass it to
+set_video_mode, which uses it as the surface size in surface
+(logical) coordinates; buffer sizes are that times the scale. The
+Wayland context answered that first call with the output's raw
+wl_output mode, which is in buffer pixels and ignores the output
+transform. On a scaled or rotated output the window was therefore
+asked for the wrong size, and the next query multiplied it by the
+scale again. A 1080x1920 portrait panel shown as 1920x1080 landscape
+at scale 2.5 (logical 768x432) came up as a 1080x1920 surface with a
+2700x4800 buffer, so only a zoomed corner of the menu was visible.
+The compositor's fullscreen configure with the right size arrives
+before the first swapchain exists, where it is ignored.
+
+Remember the output's transform from wl_output.geometry and answer
+the first query with the mode rotated for 90/270 transforms and
+divided by the scale the later queries multiply by: the surface's
+fractional scale once the compositor has sent one, else the output's
+integer scale. On the panel above this gives 768x432, and the driver
+then uses 1920x1080, the panel's native resolution.
+
+Drop when upstream sizes the first query in surface coordinates
+(still the raw mode in gfx_ctx_wl_get_video_size_common on master).
+---
+ gfx/common/wayland_common.c   | 34 ++++++++++++++++++++++++++++++++--
+ input/common/wayland_common.c |  1 +
+ input/common/wayland_common.h |  1 +
+ 3 files changed, 34 insertions(+), 2 deletions(-)
+
+diff --git a/gfx/common/wayland_common.c b/gfx/common/wayland_common.c
+index afa0b51065..e861b64e16 100644
+--- a/gfx/common/wayland_common.c
++++ b/gfx/common/wayland_common.c
+@@ -234,6 +234,37 @@ void libdecor_frame_handle_commit(struct libdecor_frame *frame,
+       void *data) { }
+ #endif
+ 
++/* set_video_mode takes surface coordinates, but the mode is untransformed
++ * buffer pixels: rotate it and divide by the scale later queries multiply by. */
++static void gfx_ctx_wl_output_logical_size(gfx_ctx_wayland_data_t *wl,
++      output_info_t *oi, unsigned *width, unsigned *height)
++{
++   unsigned w         = oi->width;
++   unsigned h         = oi->height;
++   unsigned scale_num = (oi->scale ? oi->scale : 1) * FRACTIONAL_SCALE_V1_DEN;
++
++   switch (oi->transform)
++   {
++      case WL_OUTPUT_TRANSFORM_90:
++      case WL_OUTPUT_TRANSFORM_270:
++      case WL_OUTPUT_TRANSFORM_FLIPPED_90:
++      case WL_OUTPUT_TRANSFORM_FLIPPED_270:
++         w = oi->height;
++         h = oi->width;
++         break;
++      default:
++         break;
++   }
++
++   /* Prefer the surface's fractional scale once the compositor has sent one. */
++   if (     wl->fractional_scale
++         && wl->pending_fractional_scale_num != FRACTIONAL_SCALE_V1_DEN)
++      scale_num = wl->pending_fractional_scale_num;
++
++   *width  = (w * FRACTIONAL_SCALE_V1_DEN + scale_num / 2) / scale_num;
++   *height = (h * FRACTIONAL_SCALE_V1_DEN + scale_num / 2) / scale_num;
++}
++
+ void gfx_ctx_wl_get_video_size_common(void *data,
+       unsigned *width, unsigned *height)
+ {
+@@ -255,8 +286,7 @@ void gfx_ctx_wl_get_video_size_common(void *data,
+             break;
+          };
+ 
+-      *width  = oi->width;
+-      *height = oi->height;
++      gfx_ctx_wl_output_logical_size(wl, oi, width, height);
+    }
+    else
+    {
+diff --git a/input/common/wayland_common.c b/input/common/wayland_common.c
+index e5e523f6cb..78fdc6d50c 100644
+--- a/input/common/wayland_common.c
++++ b/input/common/wayland_common.c
+@@ -680,6 +680,7 @@ static void wl_output_handle_geometry(void *data,
+    output_info_t *oi   = (output_info_t*)data;
+    oi->physical_width  = physical_width;
+    oi->physical_height = physical_height;
++   oi->transform       = transform;
+    oi->make            = strdup(make);
+    oi->model           = strdup(model);
+ }
+diff --git a/input/common/wayland_common.h b/input/common/wayland_common.h
+index 7f685b61e6..651c77cbf8 100644
+--- a/input/common/wayland_common.h
++++ b/input/common/wayland_common.h
+@@ -89,6 +89,7 @@ typedef struct output_info
+    unsigned physical_width;
+    unsigned physical_height;
+    unsigned scale;
++   int transform;
+    char *make;
+    char *model;
+ } output_info_t;

@@ -26,6 +26,7 @@ is not taken, retired numbers); files ported from another project record theirs 
 | iio-sensor-proxy | [packages/shared/iio-sensor-proxy/PATCHES.md](packages/shared/iio-sensor-proxy/PATCHES.md) | 3.9 tag (Arch's build) |
 | libssc | [packages/shared/libssc/PATCHES.md](packages/shared/libssc/PATCHES.md) | 0.4.4 tag (Arch's build) |
 | hexagonrpcd | [packages/shared/hexagonrpcd/PATCHES.md](packages/shared/hexagonrpcd/PATCHES.md) | upstream `da7a374` (v0.5.0+20, 2026-09-15), packaged here (not in the base) |
+| retroarch | [packages/shared/retroarch/PATCHES.md](packages/shared/retroarch/PATCHES.md) | v1.22.2 tag (Arch's build, its retroarch-config.patch and ffmpeg-9.patch kept verbatim) |
 
 ## Ported files
 
