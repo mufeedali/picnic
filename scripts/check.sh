@@ -365,19 +365,19 @@ check_boards() {  # $1 = SoC, $2 = boards dir
   rm -rf "${t}"
 }
 
-# Prints one problem per line: meta PKGBUILD $1 must depend on every $3/*/gpus package listing
-# GPU_GEN $2 and on none that omits it, so a meta carrying another generation's packages fails.
-# Metas run nothing at top level, so sourcing reads depends= exactly.
+# Prints one problem per line: meta PKGBUILD $1 must list (depends or optdepends) every
+# $3/*/gpus package listing GPU_GEN $2 and none that omits it, so a meta carrying another
+# generation's packages fails. Metas run nothing at top level, so sourcing reads the arrays exactly.
 check_meta_gpus() {  # $1 = meta PKGBUILD, $2 = GPU_GEN, $3 = packages/gpu dir
   local deps g n
-  deps=" $( (set +eu; . "$1" >/dev/null 2>&1; printf '%s ' "${depends[@]}") ) "
+  deps=" $( (set +eu; . "$1" >/dev/null 2>&1; printf '%s ' "${depends[@]}" "${optdepends[@]%%:*}") ) "
   for g in "$3"/*/gpus; do
     [ -f "${g}" ] || continue
     n="${g%/gpus}"; n="${n##*/}"
     if grep -qw -- "$2" "${g}"; then
       case "${deps}" in *" ${n} "*) ;; *) echo "${1##*/devices/} lacks ${n} (its gpus lists $2)" ;; esac
     else
-      case "${deps}" in *" ${n} "*) echo "${1##*/devices/} depends on ${n}, whose gpus omits $2" ;; esac
+      case "${deps}" in *" ${n} "*) echo "${1##*/devices/} lists ${n}, whose gpus omits $2" ;; esac
     fi
   done
 }
@@ -559,6 +559,12 @@ if out="$(python3 "${POCKNIX_ROOT}/scripts/check-patches.py" 2>&1)"; then note "
 else note "patch ledgers" "DRIFT"; printf '%s\n' "${out}" | sed 's/^/    /'; fail=1; fi
 if python3 "${POCKNIX_ROOT}/scripts/check-patches.py" --selftest >/dev/null 2>&1; then note "patch ledgers self-test" "ok"
 else note "patch ledgers self-test" "a planted drift went unflagged (or a clean ledger was flagged)"; fail=1; fi
+
+# Hash-gated retirements: each install script's sha256 list is exactly its files' shipped versions.
+if out="$(python3 "${POCKNIX_ROOT}/scripts/check-retired-hashes.py" 2>&1)"; then note "retired-file hashes" "ok"
+else note "retired-file hashes" "DRIFT"; printf '%s\n' "${out}" | sed 's/^/    /'; fail=1; fi
+if python3 "${POCKNIX_ROOT}/scripts/check-retired-hashes.py" --selftest >/dev/null 2>&1; then note "retired-file hashes self-test" "ok"
+else note "retired-file hashes self-test" "a planted typo went unflagged (or a clean list was flagged)"; fail=1; fi
 
 # --- kernel enablement present? (committed; refreshable via sync) -----------
 _npatch=$(find "${KERNEL_DIR}/patches" "${POCKNIX_ROOT}/kernel/common/patches" -name '*.patch' 2>/dev/null | wc -l | tr -d ' ')

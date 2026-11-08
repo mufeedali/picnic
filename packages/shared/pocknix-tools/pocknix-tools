@@ -1,0 +1,3 @@
+#!/bin/sh
+# pocknix-tools - Pocknix Tools. The app menu entry, the dock and the docs launch this name.
+exec /usr/bin/pocknix-ui tools "$@"

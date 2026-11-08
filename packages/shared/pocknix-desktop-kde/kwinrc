@@ -1,5 +1,8 @@
 # /etc/xdg is the lowest layer: anything the user (or Plasma Mobile's own kwinrc) sets wins.
 
+[Compositing]
+LatencyPolicy=ExtremelyLow
+
 [Input]
 # Hold time for a power-key long press (the power menu), in ms; needs pocknix's kwin. Android's
 # default, KWin's own is 1000.

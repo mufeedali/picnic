@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pocknix Tools
+Comment=Updates, rollback, network and desktop settings
+Exec=/usr/bin/pocknix-tools
+TryExec=/usr/bin/pocknix-tools
+Icon=preferences-system
+Terminal=false
+Categories=System;
+Keywords=update;upgrade;rollback;snapshot;restore;undo;ssh;sharing;desktop;maintenance;

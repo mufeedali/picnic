@@ -12,7 +12,7 @@ QS.QuickSetting {
     text: i18n("Stick LEDs")
     icon: "input-gamepad-symbolic"
     status: enabled ? i18n("On") : i18n("Off")
-    settingsCommand: "picnic-tools --leds"
+    settingsCommand: "pocknix-tools"
     enabled: false
 
     // Shown until picnic-leds reports no rings: a lost status call must not hide it.
