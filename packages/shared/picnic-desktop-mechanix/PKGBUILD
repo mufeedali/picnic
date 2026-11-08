@@ -1,0 +1,21 @@
+# picnic-desktop-mechanix - desktop mode as the Mechanix session: compositor, shell, portals and
+# the board's rotation and scale. Build with ./nodeps: its deps are this repo's own packages.
+pkgname=picnic-desktop-mechanix
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="picnic desktop flavour: Mechanix"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('bash'
+         'mechanix-comp'
+         'mechanix-launcher'
+         'xdg-desktop-portal-gtk')
+provides=('pocknix-desktop-flavour')
+source=('50-mechanix-display.sh')
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/50-mechanix-display.sh" \
+    "${pkgdir}/usr/lib/pocknix/desktop.d/50-mechanix-display.sh"
+}

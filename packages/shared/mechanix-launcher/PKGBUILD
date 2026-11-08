@@ -1,0 +1,22 @@
+# mechanix-launcher - the Mechanix shell: home, app drawer, status bar, quick settings, keyboard,
+# lock screen. Thin, like the kernel: scripts/picnic-mechanix.sh stages a local tree's build.
+pkgname=mechanix-launcher
+pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
+pkgrel=1
+pkgdesc="Mechanix shell"
+arch=('aarch64')
+url="https://github.com/mecha-org/mechanix-launcher"
+license=('BSD-3-Clause')
+depends=('glibc' 'libgcc' 'mesa' 'libxkbcommon' 'libpulse' 'pam' 'dbus')
+optdepends=('networkmanager: Wi-Fi status and quick setting'
+            'upower: battery status'
+            'bluez: Bluetooth quick setting'
+            'pipewire-pulse: volume and microphone')
+options=('!debug')
+
+package() {
+  local s="${startdir}/staged"
+  [ -x "${s}/launcher" ] || { echo "no staged build: run scripts/picnic.sh mechanix"; return 1; }
+  install -Dm755 "${s}/launcher" "${pkgdir}/usr/bin/mechanix-launcher"
+  install -Dm644 "${s}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

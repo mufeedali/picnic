@@ -25,3 +25,6 @@
 .DS_Store
 *.swp
 __pycache__/
+
+# picnic-mechanix.sh output: cross-built from local trees, never committed
+/packages/shared/mechanix-*/staged/

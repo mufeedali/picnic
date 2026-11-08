@@ -1,0 +1,30 @@
+# mechanix-comp - the Mechanix Wayland compositor and its session units. Thin, like the kernel:
+# scripts/picnic-mechanix.sh cross-builds a local tree into ./staged, which this lays out.
+pkgname=mechanix-comp
+pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
+pkgrel=1
+pkgdesc="Mechanix compositor and session"
+arch=('aarch64')
+url="https://github.com/mecha-org/mechanix-comp"
+license=('BSD-3-Clause')
+depends=('glibc' 'libgcc' 'mesa' 'seatd' 'libinput' 'libxkbcommon' 'systemd-libs' 'systemd')
+options=('!debug')
+
+package() {
+  local s="${startdir}/staged"
+  [ -x "${s}/compositor" ] || { echo "no staged build: run scripts/picnic.sh mechanix"; return 1; }
+  install -Dm755 "${s}/compositor" "${pkgdir}/usr/bin/mechanix-compositor"
+  install -Dm755 "${s}/session/mechanix-session" "${pkgdir}/usr/bin/mechanix-session"
+  install -Dm644 "${s}/session/mechanix.desktop" "${pkgdir}/usr/share/wayland-sessions/mechanix.desktop"
+  local u
+  for u in mechanix-compositor.service mechanix-shell.service mechanix-session.target \
+           mechanix-session-shutdown.target; do
+    install -Dm644 "${s}/session/${u}" "${pkgdir}/usr/lib/systemd/user/${u}"
+  done
+  install -Dm644 "${s}/session/mechanix-portals.conf" \
+    "${pkgdir}/usr/share/xdg-desktop-portal/mechanix-portals.conf"
+  # The settings schema, for settings apps; the compositor carries its own copy.
+  install -Dm644 "${s}/resources/org.mechanix.comp.toml" \
+    "${pkgdir}/usr/share/mxconfig/schemas/org.mechanix.comp.toml"
+  install -Dm644 "${s}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
