@@ -1,11 +1,15 @@
 #!/usr/bin/python3 -I
 """picnic-leds - the stick LED rings, outside Decky.
 
-  picnic-leds status               print the saved settings as JSON
-  picnic-leds on | off | toggle    switch the rings, keeping colour and brightness
-  picnic-leds colour RRGGBB        colour of both sticks
-  picnic-leds brightness 0-255     brightness of both sticks
-  picnic-leds apply                re-apply the saved settings (boot)
+  picnic-leds status                        print the saved settings as JSON
+  picnic-leds on | off | toggle             switch the rings, keeping colour and brightness
+  picnic-leds colour RRGGBB [left|right]    colour of one stick, else both
+  picnic-leds brightness 0-255 [left|right] brightness of one stick, else both
+  picnic-leds linked on | off               both sticks share the left one's settings
+  picnic-leds sides on | off                the side LEDs follow their stick (where present)
+  picnic-leds apply                         re-apply the saved settings (boot)
+
+While linked, a stick named alone still sets both.
 
 Prints the resulting settings. Shares /etc/pocknix/led.json with Pocknix Control.
 """
@@ -36,6 +40,20 @@ def lock():
     fcntl.flock(fd, fcntl.LOCK_EX)
 
 
+def target(args):
+    """The side a colour or brightness is for: both unless one is named and the sticks are apart."""
+    if not args:
+        return "both"
+    if args[0] not in ("left", "right"):
+        usage()
+    return "both" if led.led_config()["linked"] else args[0]
+
+
+def current(side):
+    """The settings a change to `side` starts from (both: the left stick's, as linked mode does)."""
+    return led.led_config()["left" if side == "both" else side]
+
+
 def main(argv):
     if not argv:
         usage()
@@ -47,21 +65,25 @@ def main(argv):
     elif cmd in ("on", "off", "toggle"):
         on = {"on": True, "off": False}.get(cmd, not led.led_config()["enabled"])
         data = led.set_led_enabled(on)
-    elif cmd in ("colour", "color") and len(args) == 1:
+    elif cmd in ("colour", "color") and len(args) in (1, 2):
         hexrgb = args[0].lstrip("#")
         try:
             r, g, b = (int(hexrgb[i:i + 2], 16) for i in (0, 2, 4))
         except ValueError:
             usage()
-        side = led.led_config()["left"]
-        data = led.set_led("both", r, g, b, side["brightness"])
-    elif cmd == "brightness" and len(args) == 1:
+        side = target(args[1:])
+        data = led.set_led(side, r, g, b, current(side)["brightness"])
+    elif cmd == "brightness" and len(args) in (1, 2):
         try:
             level = int(args[0])
         except ValueError:
             usage()
-        side = led.led_config()["left"]
-        data = led.set_led("both", side["r"], side["g"], side["b"], level)
+        side = target(args[1:])
+        now = current(side)
+        data = led.set_led(side, now["r"], now["g"], now["b"], level)
+    elif cmd in ("linked", "sides") and len(args) == 1 and args[0] in ("on", "off"):
+        setter = led.set_led_linked if cmd == "linked" else led.set_led_sides
+        data = setter(args[0] == "on")
     elif cmd == "apply":
         led.restore_led()
         data = led.led_config()
