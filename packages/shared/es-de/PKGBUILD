@@ -3,7 +3,7 @@
 # ALARM has no aarch64 freeimage or libgit2, so both are built here and linked in statically.
 pkgname=es-de
 pkgver=3.5.0
-pkgrel=2.1
+pkgrel=2.2
 _freeimagever=3.18.0
 _libgit2ver=1.9.4
 pkgdesc="ES-DE frontend for browsing and launching games (sharp on scaled Wayland outputs)"

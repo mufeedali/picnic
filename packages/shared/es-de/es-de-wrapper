@@ -1,8 +1,9 @@
 #!/bin/bash
 # SDL2 discards joystick events while no SDL window has keyboard focus, and the ES-DE window
 # comes back from suspend without it; ES-DE sets no hint of its own. gamescope never drops focus.
-if [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
-  export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
-fi
+# Picnic: nor does mechanix-comp, and with the hint ES-DE acted on presses meant for the app in front.
+case ":${XDG_CURRENT_DESKTOP:-}:" in *:mechanix:*) ;; *)
+  [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ] || export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 ;;
+esac
 
 exec /opt/pocknix/es-de/bin/es-de "$@"
