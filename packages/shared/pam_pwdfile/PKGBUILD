@@ -1,23 +1,24 @@
 # pam_pwdfile - PAM against a separate password file: the Mechanix lock screen's PIN method.
 # Not in the ALARM repos.
 pkgname=pam_pwdfile
-pkgver=1.0
+pkgver=2.0
 pkgrel=1
 pkgdesc="PAM module authenticating against a separate crypt(3) password file"
 arch=('aarch64')
-url="https://github.com/tiwe-de/libpam-pwdfile"
+url="https://git.tiwe.de/libpam-pwdfile.git"
 license=('BSD-3-Clause OR GPL-1.0-or-later')
 depends=('glibc' 'pam' 'libxcrypt')
-source=("${url}/archive/v${pkgver}/libpam-pwdfile-${pkgver}.tar.gz")
-sha256sums=('5b8db1397cff9cadfd1bb96f53c134b787ab0e6a0fbedb71040541d340313ba2')
+makedepends=('git')
+source=("git+${url}#commit=2347ef0edd7054d3df9838612aa78ac6bd077dfd")  # v2.0
+sha256sums=('SKIP')
 
 build() {
-  make -C "libpam-pwdfile-${pkgver}"
+  make -C libpam-pwdfile
 }
 
 package() {
-  make -C "libpam-pwdfile-${pkgver}" DESTDIR="${pkgdir}" PAM_LIB_DIR=/usr/lib/security install
+  make -C libpam-pwdfile DESTDIR="${pkgdir}" PAM_LIB_DIR=/usr/lib/security install
   install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
-  sed -n '/^\/\*/,/\*\//p' "libpam-pwdfile-${pkgver}/pam_pwdfile.c" \
+  sed -n '/^\/\*/,/\*\//p' libpam-pwdfile/pam_pwdfile.c \
     > "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
