@@ -1,0 +1,49 @@
+#!/bin/bash
+# picnic-lockscreen-pin - set or clear the Mechanix lock screen's PIN. Run as root.
+#
+#   picnic-lockscreen-pin set [user]     asks for the PIN twice (4 or 6 digits)
+#   picnic-lockscreen-pin clear [user]   the lock screen then asks for the password
+#
+# The PIN's length must match the launcher's pin_length (4 unless changed).
+set -euo pipefail
+
+FILE=/etc/mechanix/pin.passwd
+
+usage() { sed -n '4,5s/^#   //p' "$0" >&2; exit 2; }
+die() { echo "picnic-lockscreen-pin: $*" >&2; exit 1; }
+
+cmd="${1:-}"
+user="${2:-deck}"
+[ "$(id -u)" = 0 ] || die "run as root"
+id "${user}" >/dev/null 2>&1 || die "no user ${user}"
+
+# Every line but the user's.
+others() { [ -f "${FILE}" ] && grep -v "^${user}:" "${FILE}" || true; }
+
+case "${cmd}" in
+  set)
+    read -rsp "New PIN: " pin; echo
+    [[ "${pin}" =~ ^([0-9]{4}|[0-9]{6})$ ]] || die "a PIN is 4 or 6 digits"
+    read -rsp "Again: " again; echo
+    [ "${pin}" = "${again}" ] || die "the PINs differ"
+    hash="$(printf '%s' "${pin}" | openssl passwd -6 -stdin)"
+    lines="$(others)"
+    ;;
+  clear)
+    lines="$(others)"
+    ;;
+  *) usage ;;
+esac
+
+# The lock screen runs as the user and reads the file itself: their group, no one else.
+install -d -m 0755 "$(dirname "${FILE}")"
+tmp="$(mktemp "${FILE}.XXXXXX")"
+{
+  [ -z "${lines}" ] || printf '%s\n' "${lines}"
+  [ "${cmd}" != set ] || printf '%s:%s\n' "${user}" "${hash}"
+} > "${tmp}"
+chown "root:$(id -gn "${user}")" "${tmp}"
+chmod 0640 "${tmp}"
+mv "${tmp}" "${FILE}"
+[ -s "${FILE}" ] || rm -f "${FILE}"
+if [ "${cmd}" = set ]; then echo "PIN set for ${user}"; else echo "PIN cleared for ${user}"; fi
