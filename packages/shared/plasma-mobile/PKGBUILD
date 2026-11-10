@@ -1,11 +1,12 @@
-# plasma-mobile: Arch's build with the action drawer able to reach its landscape layout; shadows
-# the base copy by repo order, so it must be rebased whenever a base cut moves Plasma.
+# plasma-mobile: Arch's build with the task switcher gesture fixed on two screens; shadows the base
+# copy by repo order, so it must be rebased whenever a base cut moves Plasma.
+# Picnic: 0002-0005 on top (landscape drawer, late-powerdevil brightness, AC battery icon, rotate).
 pkgname=plasma-mobile
 pkgver=6.8.1
-pkgrel=7
-pkgdesc='Plasma shell for mobile devices (action drawer landscape mode, brightness slider after a late powerdevil, battery icon plugged in on AC, no floating rotate button)'
+pkgrel=2.1
+pkgdesc="Plasma shell for mobile devices (task switcher gesture fixed on two screens, action drawer landscape mode, brightness slider after a late powerdevil, battery icon plugged in on AC, no floating rotate button)"
 arch=('aarch64')
-url='https://plasma-mobile.org/'
+url="https://plasma-mobile.org/"
 license=('GPL-3.0-or-later')
 depends=('bash' 'bluez-qt' 'glibc' 'kauth' 'kcmutils' 'kconfig' 'kcoreaddons' 'kdbusaddons'
          'kdeclarative' 'ki18n' 'kio' 'kirigami' 'kirigami-addons' 'kitemmodels' 'kjobwidgets'
@@ -21,25 +22,28 @@ optdepends=('bluedevil: Bluetooth management'
             'kscreen: Screen management'
             'plasma-settings: System settings')
 source=("https://download.kde.org/stable/plasma/${pkgver}/${pkgname}-${pkgver}.tar.xz"
-        '0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch'
-        '0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch'
-        '0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch'
-        '0004-actionbuttons-no-floating-rotate-button.patch')
+        '0001-mobiletaskswitcher-only-the-swiped-screens-view-acts-on-a-gesture.patch'
+        '0002-actiondrawer-let-the-drawer-reach-landscape-mode.patch'
+        '0003-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch'
+        '0004-statusbar-battery-icon-shows-plugged-in-on-ac.patch'
+        '0005-actionbuttons-no-floating-rotate-button.patch')
 sha256sums=('9b3faf56b9c1c3f1a03f4a8172855c330f1474858d994f456da635edb11d5eeb'
-            'SKIP'
-            'SKIP'
-            'SKIP'
-            'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 prepare() {
-  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0001-actiondrawer-let-the-drawer-reach-landscape-mode.patch"
-  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0002-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch"
-  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0003-statusbar-battery-icon-shows-plugged-in-on-ac.patch"
-  patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/0004-actionbuttons-no-floating-rotate-button.patch"
+  # Mechanism and drop condition of each patch are in its header.
+  local p
+  for p in 0001-mobiletaskswitcher-only-the-swiped-screens-view-acts-on-a-gesture.patch \
+           0002-actiondrawer-let-the-drawer-reach-landscape-mode.patch \
+           0003-screenbrightness-watch-the-powerdevil-service-not-the-interface-name.patch \
+           0004-statusbar-battery-icon-shows-plugged-in-on-ac.patch \
+           0005-actionbuttons-no-floating-rotate-button.patch; do
+    patch -Np1 -d "${pkgname}-${pkgver}" < "${srcdir}/${p}"
+  done
 }
 
 build() {
-  cmake -B build -S "${pkgname}-${pkgver}" -D KDE_INSTALL_LIBEXECDIR=lib -D BUILD_TESTING=OFF
+  cmake -B build -S "${pkgname}-${pkgver}" -D CMAKE_INSTALL_LIBEXECDIR=lib -D BUILD_TESTING=OFF
   cmake --build build
 }
 

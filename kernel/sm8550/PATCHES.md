@@ -12,7 +12,7 @@ Pins are in `kernel/sm8550/kernel.conf`. Stack: `patches/10-mainline`, `20-versi
 
 ROCKNIX 1000+ (synced, not ours): 1000, 1002, 1003, 1005, 1020.
 
-Last rebased: 2026-10-27 (RP6 LRA haptics); Picnic's 2000+ entries 2026-11-01.
+Last rebased: 2026-11-06 (s2idle stack 3); Picnic's 2000+ entries 2026-11-10.
 
 ## Carried
 
@@ -40,18 +40,17 @@ Last rebased: 2026-10-27 (RP6 LRA haptics); Picnic's 2000+ entries 2026-11-01.
 - **1057, 1058, 1059** The ADSP graphs are released across suspend, so an open sound no longer
   keeps the ADSP awake. Trap: 1059 is rebased onto ROCKNIX 0612 and needs 1058, so 1057-1059
   stay together. Source: armada PR #545.
+- **1116** The SoC reaches CX collapse and DDR self-refresh in sleep: the gcc-sm8550 PCIe
+  controller and PHY GDSCs power off instead of holding retention, whose NoC vote kept DDR awake.
+  Needs: kernel/common 1101-1108 (the LPASS votes must go too). Trap: it replaced the PCIe suspend
+  OPP floor (1049), which made s2idle safe; a wake hang after this points here.
+  Source: armada 0566.
 
-### Suspend (s2idle stack 3)
+### Suspend (Picnic, s2idle stack 3)
 
-- **2001** The inline crypto engine unwinds its clocks when its resume fails. Source: armada 0510.
-- **2002-2009** An open sound no longer keeps LPASS and CX up through s2idle: the WSA/VA/TX/RX
-  macros move to the PM clock framework, check clk_set_rate, and are forced into runtime suspend
-  across system sleep along with the clock-stop SoundWire masters. Source: armada 0557-0564,
-  verbatim.
-- **2010** The SM8550 LPASS LPI pin controller gets the same forced suspend. Source: port of
-  armada 0565, which covers sm8650 only.
-- **2011** The PCIe GDSCs collapse in suspend. Needs: kernel/common 1045/1048/1054 turning the link
-  off. Source: armada 0566, verbatim.
+- **2010** The SM8550 LPASS LPI pin controller is forced into runtime suspend across system
+  sleep, as kernel/common 1107/1108 do for the macros and SoundWire. Source: port of armada 0565,
+  which covers sm8650 only.
 - **2012** The board I2S clock is released across suspend while a PCM is open. Applies: our
   sc8280xp enables it for PRIMARY_MI2S_RX only, so only that port is counted. Source: port of
   armada 0531.
@@ -97,6 +96,9 @@ Last rebased: 2026-10-27 (RP6 LRA haptics); Picnic's 2000+ entries 2026-11-01.
   period against the board's `qcom,lra-period-us` (10%) and falls back to it, instead of
   ROCKNIX's fixed 185-215 Hz window and forced 205 Hz (the RP6 LRA calibrates at ~173 Hz).
   Source: ours.
+- **1117** A gain update queued just before sleep no longer runs into resume: haptics suspend
+  cancels the set-gain work with the playback and stop work. Needs: ROCKNIX 1005. Source: the
+  suspend hunk of armada 1003.
 
 ## Edits to synced files
 
@@ -104,12 +106,15 @@ The local delta `kernel/sm8550/sync-keep` restores after each make sync.
 
 - `kernel/sm8550/dts/qcom/qcs8550-ayn-common.dtsi`: sdhc_2 without `sdhci-caps-mask` (UHS-I
   SDR104 on stock sdhci-msm, as armada carries it); rail and WAKE# constraints, bob1 LPM, and the
-  gamepad MCU on vdd_mcu_3v3 without always-on (armada PR #545).
+  gamepad MCU on vdd_mcu_3v3 without always-on (armada PR #545); volume up is no wake source, so
+  a press in a bag no longer wakes the device (armada's ayn-common dts patch).
 - `kernel/sm8550/dts/qcom/qcs8550-ayn-odin2.dts`: `&vreg_l12b_1p8` always-on (armada 8675d40:
   the panel draws over a watt in sleep with its IO supply cut).
 - `kernel/sm8550/dts/qcom/qcs8550-ayn-thor.dts`: touchscreens without `touchscreen-swapped-x-y`
   / `touchscreen-inverted-x` (armada's Thor dts patch: gamescope and kwin rotate touch by the
-  panel orientation, so a kernel-side rotation landed touch 90 degrees off).
+  panel orientation, so a kernel-side rotation landed touch 90 degrees off); the lid wakes only
+  on opening, with a pull-up on its open-drain hall line, so closing it on a sleeping Thor no
+  longer wakes it (same armada patch).
 - `kernel/sm8550/dts/qcom/qcs8550-retroidpocket-rp6.dts`: haptics driven as an LRA (no
   `use-erm`, 1300 mV node and effect drive, effect auto-res off, stock effect_0 pattern; armada
   PR #694, values from the stock Android board-id 0x1001f overlay). Nova and top-dpad include
@@ -119,18 +124,16 @@ The local delta `kernel/sm8550/sync-keep` restores after each make sync.
   at Gen 2 with `qcom,ep-latency = <10>` (2024); wifi skips the firmware 11d scan offload (0507's
   `qcom,skip-11d-scan-offload`); a kernel-placed 2 MiB ramoops region (2022).
 - Deleted: 20-version/0011 adc-tm5 (already in 7.2.x stable), 20-version/9999 (perf rust
-  target, perf not built).
+  target, perf not built), 30-sm8550/0502 IPCC IRQF_NO_SUSPEND removal (kernel/common 1095
+  keeps the doorbell live in s2idle instead).
 
 ## Not taken
 
-- armada 0504: masks IPCC for s2ram only and keeps it live in s2idle; our 0502 masks it for every
-  suspend and is what keeps the RP6 asleep.
 - armada 1005: our 1004/1055 already drop the MCU enable, reset and supply.
 - armada 0048/0048a (DSI clock reparenting): need armada's other dsi_host changes.
-- armada 0532 (fan while charging in s2idle): needs a DT opt-in.
 
 ## Retired numbers
 
-- 1049 (Picnic): the PCIe suspend-OPP floor. Its sleep-set DDR/LLCC vote and CX min_svs request
-  held the SoC out of CX collapse and DDR self-refresh in every s2idle (44 mA asleep); the PCIe
-  GDSC collapse in s2idle stack 3 makes it unnecessary, as armada found when it dropped its copy.
+- 1049 (PCIe suspend OPP in sm8550.dtsi)
+- 2001-2009, 2011 (Picnic): armada's s2idle stack 3 ports, carried until upstream took the same
+  patches (the ice unwind and the LPASS/SoundWire series into kernel/common, the PCIe GDSCs here).

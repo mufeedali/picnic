@@ -1,12 +1,12 @@
 # picnic-plasma-mobile: Picnic's Plasma Mobile quick settings (Rotate, Stick LEDs).
 pkgname=picnic-plasma-mobile
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="picnic quick settings for Plasma Mobile: rotate by hand, stick LEDs"
 arch=('any')
 url="https://github.com/mufeedali/pocknix-os"
 license=('GPL-2.0-or-later')
-depends=('plasma-mobile>=6.8.1-7')  # ours: no floating rotate button, the Rotate tile replaces it
+depends=('plasma-mobile>=6.8.1-2.1')  # ours: no floating rotate button, the Rotate tile replaces it
 optdepends=('pocknix-decky: picnic-leds for the Stick LEDs quick setting (hidden without it)')
 
 package() {

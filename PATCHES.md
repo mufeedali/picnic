@@ -18,6 +18,7 @@ is not taken, retired numbers); files ported from another project record theirs 
 | pocknix-mesa-android | [packages/shared/pocknix-mesa-android/PATCHES.md](packages/shared/pocknix-mesa-android/PATCHES.md) | 26.2.6 tarball (mesa's pin), epoch=2 |
 | steamos-manager | [packages/shared/steamos-manager/PATCHES.md](packages/shared/steamos-manager/PATCHES.md) | upstream `8e2883d` (v26.4.1-12, 2026-09-17), pinned upstream Rust 1.99.0 |
 | scx-scheds | [packages/shared/scx-scheds/PATCHES.md](packages/shared/scx-scheds/PATCHES.md) | upstream `v1.1.3` (c8728c6, 2026-08-19), pinned upstream Rust 1.99.0 |
+| plasma-mobile | [packages/shared/plasma-mobile/PATCHES.md](packages/shared/plasma-mobile/PATCHES.md) | 6.8.1 tarball (Arch's build) |
 | powerdevil | [packages/shared/powerdevil/PATCHES.md](packages/shared/powerdevil/PATCHES.md) | 6.8.1 tarball (Arch's build, no kdoctools) |
 | gtk2 | [packages/shared/gtk2/PATCHES.md](packages/shared/gtk2/PATCHES.md) | gtk+ 2.24.33 tarball |
 | iwd | [packages/shared/iwd/PATCHES.md](packages/shared/iwd/PATCHES.md) | 3.12 tarball (Arch's build) |
@@ -37,6 +38,7 @@ is not taken, retired numbers); files ported from another project record theirs 
 | alsa-ucm, speaker DSP profile, InputPlumber maps (sm8550) | [devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance](devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance) |
 | firmware (sm8550) | [devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance](devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance) |
 | format-device.sh | [packages/shared/pocknix-sdcard-automount/README.provenance](packages/shared/pocknix-sdcard-automount/README.provenance) |
+| GPcal calibration maths | [packages/shared/pocknix-gamepad-calibration/README.provenance](packages/shared/pocknix-gamepad-calibration/README.provenance) |
 | GRUB + ABL kit (sm8250) | [packages/soc/pocknix-bootloader-sm8250/README.provenance](packages/soc/pocknix-bootloader-sm8250/README.provenance) |
 | ABL kit (sm8550) | [packages/soc/pocknix-bootloader-sm8550/README.provenance](packages/soc/pocknix-bootloader-sm8550/README.provenance) |
 | Cemu AppImage | [packages/shared/cemu/README.provenance](packages/shared/cemu/README.provenance) |

@@ -32,11 +32,11 @@
 | Retroid Pocket Flip 2 | SM8250 | ✅ Supported |
 | Retroid Pocket 5 | SM8250 | ✅ Supported |
 | Retroid Pocket 6 | SM8550 | ✅ Supported |
+| Retroid Pocket Nova | SM8550 | ✅ Supported |
 | AYN Odin 2 | SM8550 | ✅ Supported |
 | AYN Odin 2 Portal | SM8550 | ✅ Supported |
 | AYN Odin 2 Mini | SM8550 | ✅ Supported |
 | AYN Thor | SM8550 | 🧪 Beta |
-| Retroid Pocket Nova | SM8550 | 🧪 Beta |
 | AYN Odin 3 | SM8750 | 🚧 In progress |
 
 ## Get started
@@ -50,7 +50,7 @@
 
 - [Install guide](docs/install.md): flashing, the bootloader, first boot
 - [Install to internal storage](docs/install-to-internal.md): faster loads, uninstalling, restoring the stock bootloader
-- [Pocknix Control](docs/pocknix-control.md): per-game settings, fan curve, updates, controller calibration
+- [Pocknix Control](docs/pocknix-control.md): per-game settings, fan curve, adding non-Steam games, updates
 - [Emulation](docs/emulation-setup.md): ES-DE, supported systems, ROMs and BIOS
 - [Android apps](docs/waydroid.md): Waydroid
 - [Snapshots and rollback](docs/snapshots.md): recovering from a bad update
