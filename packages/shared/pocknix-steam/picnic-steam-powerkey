@@ -2,7 +2,8 @@
 # Game mode's power key, run under logind's handle-power-key lock (picnic-steam-powerkey.service).
 # A short press asks Steam to suspend, as on SteamOS: a sleep logind starts behind Steam's back
 # leaves Steam's idle clock counting the sleep, and on a long one Steam suspends again on wake.
-# Holding the key does what logind.conf asks of a long press: power off after 5 s.
+# Held 1 s it asks Steam for its power menu (steam://longpowerpress). Without Steam, a
+# release suspends and a 5 s hold powers off, as logind.conf asks of a long press.
 import os
 import select
 import struct
@@ -10,6 +11,7 @@ import subprocess
 import time
 
 EV_KEY, KEY_POWER = 1, 116
+MENU_PRESS = 1.0
 LONG_PRESS = 5.0
 EVENT = struct.Struct("llHHi")
 STEAM = os.path.expanduser("~/.local/share/Steam")
@@ -55,27 +57,34 @@ def steam_running():
                           stdout=subprocess.DEVNULL).returncode == 0
 
 
+def tell_steam(url):
+    env = dict(os.environ, LD_LIBRARY_PATH=f"{CLIENT_DIR}:{STEAM}/lib/aarch64-linux-gnu")
+    subprocess.Popen(["timeout", "20", "./steam", "-ifrunning", url],
+                     cwd=CLIENT_DIR, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def short_press():
     if not steam_running():
         log("short press, Steam not running: suspending")
         subprocess.run(["systemctl", "suspend"])
         return
     log("short press: Steam suspends")
-    env = dict(os.environ, LD_LIBRARY_PATH=f"{CLIENT_DIR}:{STEAM}/lib/aarch64-linux-gnu")
-    subprocess.Popen(["timeout", "20", "./steam", "-ifrunning", "steam://shortpowerpress"],
-                     cwd=CLIENT_DIR, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    tell_steam("steam://shortpowerpress")
 
 
 def main():
     fds = {}
     open_keys(fds)
     down = None
+    # What the held press has become at MENU_PRESS: "menu" (Steam's, its release does nothing)
+    # or "off" (no Steam: power off at LONG_PRESS); None before then.
+    held = None
     rescan = time.monotonic() + 5
     while True:
         now = time.monotonic()
         timeout = rescan - now
-        if down is not None:
-            timeout = min(timeout, down + LONG_PRESS - now)
+        if down is not None and held != "menu":
+            timeout = min(timeout, down + (LONG_PRESS if held == "off" else MENU_PRESS) - now)
         ready, _, _ = select.select(list(fds), [], [], max(timeout, 0))
         for fd in ready:
             try:
@@ -89,15 +98,23 @@ def main():
                 _, _, type_, code, value = EVENT.unpack_from(data, i)
                 if type_ != EV_KEY or code != KEY_POWER:
                     continue
-                if value == 1:
-                    down = time.monotonic()
+                if value == 1 and down is None:
+                    down, held = time.monotonic(), None
                 elif value == 0 and down is not None:
                     down = None
-                    short_press()
+                    if held != "menu":
+                        short_press()
         now = time.monotonic()
-        if down is not None and now - down >= LONG_PRESS:
+        if down is not None and held is None and now - down >= MENU_PRESS:
+            if steam_running():
+                held = "menu"
+                log("held: Steam's power menu")
+                tell_steam("steam://longpowerpress")
+            else:
+                held = "off"
+        if down is not None and held == "off" and now - down >= LONG_PRESS:
             down = None
-            log("long press: powering off")
+            log("long press, Steam not running: powering off")
             subprocess.run(["systemctl", "poweroff"])
         if now >= rescan:
             # InputPlumber's keyboard comes and goes with the gamepad target.
