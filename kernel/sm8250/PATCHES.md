@@ -55,6 +55,10 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 - **1086** Steam keeps the charging indicator after plug-in: qcom_fg CURRENT_NOW is negated so
   charging reads positive. Source: ours, fixing ROCKNIX's own 0011; goes to ROCKNIX. Drop: once
   their 0011 carries it (the sync's apply check then fails it as already applied).
+- **1120** Unplugging the charger while the device sleeps no longer leaves it looking plugged in
+  (Steam's plug icon, a fan floor running on battery in the next sleep): pmic-typec rereads CC and
+  VBUS on resume, since its Type-C interrupts are not wake sources and an edge in s2idle is lost.
+  Source: ours; goes upstream (usb typec).
 
 ### Display and audio
 
@@ -62,6 +66,22 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   and controller index (both 0) before it starts port 0x6020, as Android's q6afe does. Without
   them the DSP copied front left to both channels. Source: ours, from Android's q6afe; goes
   upstream (ASoC).
+- **1125** Night mode and Steam's colour sliders cost no GPU time, and vibrance applies: the DSPP
+  inverse gamma (IGC v3.1) and 17^3 gamut (v4.2) are driven with plain register writes and exposed
+  as a 256-entry `DEGAMMA_LUT` and `DPU_3D_LUT`, the CRTC contract gamescope 0016 drives. Trap:
+  neither block has a second bank, so each table change shows one frame mixing the old and new
+  tables (never a black frame). Trap: alone, a change in whether the CRTC needs a DSPP is a
+  modeset (1126 keeps the DSPPs). Trap: a compositor that does not know `DPU_3D_LUT` (KWin) leaves
+  it as found, so a killed gamescope would leave Plasma with the 3D LUT on and the IGC off; a
+  clean gamescope exit clears it, and so does pocknix-session between compositors. Trap: an IGC
+  output never CRC-matches a painted frame (neighbouring samples feed a solid input), so test the
+  IGC with impulse tables.
+  Source: ours, table layouts measured by encoder CRC.
+- **1126** KWin Night Light should not freeze a command-mode DSC panel (the Visionox RP5) when it
+  turns on or off: an enabled CRTC keeps its DSPPs, so a colour change is no modeset while it
+  holds them. Needs: 1125. Trap: msm's atomic check still forces a modeset when CTM turns on or
+  off (KWin on the RP5 drives GAMMA_LUT only). Trap: no 2-LM topology (Visionox, a DP display)
+  has run it, nor the IGC skip mask for DSPP1-3. Source: ours, sm8550 1124 carried to sm8250.
 
 ## Edits to synced files
 
@@ -71,7 +91,11 @@ The local delta `kernel/sm8250/sync-keep` restores after each make sync.
   Visionox sm8250 compatible, with a 60Hz-first mode table exposed as the single mode.
 - `kernel/sm8250/dts/qcom/sm8250-retroidpocket-common.dtsi`: ROCKNIX's fan rework and its two
   includes left out (see Not taken).
-- `kernel/sm8250/dts/qcom/sm8250-retroidpocket-rp5.dts`: RP5 `&battery` 5000 mAh.
+- `kernel/sm8250/dts/qcom/sm8250-retroidpocket-rp5.dts`: RP5 `&battery` 5000 mAh, and the RP5
+  and Flip 2 (its dts includes the RP5's) charge at up to 27 W from a USB-PD charger: the port also
+  offers to sink 9 V 3 A and the battery takes 3 A (the driver default is half the capacity). Not
+  in the common dtsi, which also builds boards Pocknix does not ship. Needs: 1073 (without its
+  adapter allowance 9 V input reads as over-voltage). Source: ROCKNIX PR #3386 (the 9 V PDO).
 - `kernel/sm8250/dts/qcom/sm8250-retroidpocket-flip2.dts`: the lid wakes only on opening, so
   closing it on a sleeping Flip 2 no longer wakes it (armada's Flip 2 dts).
 - Deleted: 20-version/0011 adc-tm5 (already in 7.2.x stable), 20-version/9999 (perf rust

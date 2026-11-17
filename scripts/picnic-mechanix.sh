@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # picnic-mechanix.sh - cross-build mechanix-comp and mechanix-launcher from local trees and stage
-# them for their thin packages (packages/shared/mechanix-*/staged, git-ignored).
+# them for their thin packages, in each one's git-ignored staged/ folder.
 #
 #   MECHANIX_SRC   the folder holding mechanix-comp/ and mechanix-launcher/ (~/Projects/mecha)
 #

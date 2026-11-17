@@ -2,7 +2,7 @@
 # model and the input maps are model-gated, so a new board needs no new package.
 pkgname=pocknix-bsp-sm8550
 pkgver=0.2.0
-pkgrel=22.1
+pkgrel=23.1
 pkgdesc="pocknix board support: SM8550 family (RP6, Nova, Odin 2 family, Thor) — runtime board dispatch, input maps, suspend quirks, audio UCM, dual-screen touch policy"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -25,6 +25,12 @@ package() {
   # root/ is the install tree. makepkg's umask 022 turns git's exec bit into 755/644, and
   # files created under fakeroot are root-owned; -d keeps the UCM symlinks as links.
   cp -dr "${startdir}/root/." "${pkgdir}/"
+  # Picnic: links that only resolve on the device, so the repo carries no dangling ones.
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants" \
+    "${pkgdir}/usr/share/qcom/sm8550/Retroid/rp6/sensors"
+  ln -s ../hexagonrpcd-adsp-sensorspd.service \
+    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/hexagonrpcd-adsp-sensorspd.service"
+  ln -s /var/lib/hexagonrpcd/rp6 "${pkgdir}/usr/share/qcom/sm8550/Retroid/rp6/sensors/persist"
   # The on-device boot image rebuild bakes this in; build-packages.sh stages it from the profile.
   install -Dm644 "${startdir}/staged/kernel-cmdline" "${pkgdir}/usr/lib/pocknix/kernel-cmdline"
   # boards/ also comes from startdir (build-packages.sh copies the whole package dir);
