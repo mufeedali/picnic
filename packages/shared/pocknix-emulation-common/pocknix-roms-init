@@ -64,6 +64,9 @@ trap 'rm -rf "${TMP}"' EXIT
 render_all() {  # $1 template dir, $2 out dir
   local src="$1" out="$2"; mkdir -p "${out}"
   printf '<?xml version="1.0"?>\n<string name="ROMDirectory" value="%s" />\n' "${ROMS}" > "${out}/es_settings.xml"
+  # ES-DE's SNES type only redraws the prompts, with those letters at the same positions.
+  [ "${POCKNIX_FACE_LABELS:-}" = nintendo ] && [ -z "${POCKNIX_BOARD_UNKNOWN:-}" ] && \
+    printf '<string name="InputControllerType" value="snes" />\n' >> "${out}/es_settings.xml"
   local si=$(( REFRESH / 60 )); [ "${si}" -lt 1 ] && si=1
   [ -f "${src}/retroarch.cfg" ] && sed -e "s/^video_refresh_rate = .*/video_refresh_rate = \"${REFRESH}.000000\"/" \
       -e "s/^video_swap_interval = .*/video_swap_interval = \"${si}\"/" "${src}/retroarch.cfg" > "${out}/retroarch.cfg"
