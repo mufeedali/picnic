@@ -228,10 +228,11 @@ main() {
   parted -s "${OUT}" mkpart "${SD_BOOT_PARTNAME}" fat32 1MiB "${boot_end}MiB"
   parted -s "${OUT}" mkpart "${ROOT_LABEL}"        btrfs "${boot_end}MiB" 100%
   parted -s "${OUT}" set 1 legacy_boot on
-  # Fixed GUIDs: the boot entry, grub.cfg and fstab pin them, so an internal install with the
-  # same partition name and label can never steal the SD boot's root.
+  # Fixed GUIDs keep an internal install from stealing the SD boot's root. Root is typed ARM64
+  # root: Android mounts generic Linux data from an SD card and, failing on btrfs, offers a format.
   sgdisk --partition-guid=1:"${SD_BOOT_PARTUUID}" \
-         --partition-guid=2:"${SD_ROOT_PARTUUID}" "${OUT}" >/dev/null
+         --partition-guid=2:"${SD_ROOT_PARTUUID}" \
+         --typecode=2:B921B045-1DF0-41C3-AF44-4C6F280D3FAE "${OUT}" >/dev/null
 
   LOOP="$(losetup --show -fP "${OUT}")"
   log "loop: ${LOOP}"
