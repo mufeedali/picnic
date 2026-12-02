@@ -1,0 +1,32 @@
+# mechanix-session - the Mechanix login session: its start script, the systemd user units that
+# run the compositor and shell, and the portal choices. Build with ./nodeps: mechanix-comp is ours.
+pkgname=mechanix-session
+_commit=35be5192f9158f944badaee48d220b54b5adbd6e  # dev: canary has no session files yet
+pkgver=0.1.0.r20261130.g${_commit:0:7}
+pkgrel=1
+pkgdesc="Mechanix session"
+arch=('any')
+url="https://github.com/mecha-org/mechanix-session"
+license=('BSD-3-Clause')
+depends=('sh' 'systemd' 'mechanix-comp')
+optdepends=('mechanix-launcher: the shell the session starts'
+            'mxbrightnessd: brightness, which the session target starts'
+            'xdg-desktop-portal-wlr: screencasts and screenshots')
+backup=('etc/xdg/xdg-desktop-portal-wlr/mechanix')
+source=("${pkgname}-${_commit}.tar.gz::${url}/archive/${_commit}.tar.gz")
+sha256sums=('cb1786b26dd5492008b5c98de60ca1f070e32281e080e2d2e87f1e352826a204')
+
+package() {
+  local s="${srcdir}/${pkgname}-${_commit}/session" u
+  install -Dm755 "${s}/mechanix-session" "${pkgdir}/usr/bin/mechanix-session"
+  install -Dm644 "${s}/mechanix.desktop" "${pkgdir}/usr/share/wayland-sessions/mechanix.desktop"
+  for u in mechanix-compositor.service mechanix-shell.service mechanix-session.target \
+           mechanix-session-shutdown.target; do
+    install -Dm644 "${s}/${u}" "${pkgdir}/usr/lib/systemd/user/${u}"
+  done
+  install -Dm644 "${s}/mechanix-portals.conf" \
+    "${pkgdir}/usr/share/xdg-desktop-portal/mechanix-portals.conf"
+  install -Dm644 "${s}/xdg-desktop-portal-wlr.conf" "${pkgdir}/etc/xdg/xdg-desktop-portal-wlr/mechanix"
+  install -Dm644 "${srcdir}/${pkgname}-${_commit}/LICENSE" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

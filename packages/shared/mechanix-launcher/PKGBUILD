@@ -1,22 +1,35 @@
 # mechanix-launcher - the Mechanix shell: home, app drawer, status bar, quick settings, keyboard,
-# lock screen. Thin, like the kernel: scripts/picnic-mechanix.sh stages a local tree's build.
+# lock screen. Thin, like the kernel: scripts/picnic-mechanix.sh stages _commit's build.
 pkgname=mechanix-launcher
+_repo=https://github.com/mecha-org/mechanix-launcher
+_commit=e1b07efff0d68f764f7f411951eb0463d1be1251  # canary
 pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
 pkgrel=1
 pkgdesc="Mechanix shell"
 arch=('aarch64')
-url="https://github.com/mecha-org/mechanix-launcher"
+url="${_repo}"
 license=('BSD-3-Clause')
-depends=('glibc' 'libgcc' 'mesa' 'libxkbcommon' 'libpulse' 'pam' 'dbus')
-optdepends=('networkmanager: Wi-Fi status and quick setting'
+depends=('glibc' 'libgcc' 'mesa' 'libxkbcommon' 'libpulse' 'pam' 'pam_pwdfile' 'hunspell' 'dbus')
+optdepends=('hunspell-en_us: keyboard spelling corrections'
+            'networkmanager: Wi-Fi status and quick setting'
             'upower: battery status'
             'bluez: Bluetooth quick setting'
             'pipewire-pulse: volume and microphone')
+backup=('etc/pam.d/mechanix' 'etc/pam.d/mechanix-pin' 'etc/pam.d/mechanix-pin-check')
+source=('mechanix.pam')
+sha256sums=('SKIP')
 options=('!debug')
 
 package() {
   local s="${startdir}/staged"
   [ -x "${s}/launcher" ] || { echo "no staged build: run scripts/picnic.sh mechanix"; return 1; }
+  # A stale stage would ship under the new pin; a MECHANIX_SRC build is marked local.
+  [ -e "${s}/local" ] || [ "$(cat "${s}/commit" 2>/dev/null)" = "${_commit}" ] \
+    || { echo "staged build is not ${_commit}: run scripts/picnic.sh mechanix"; return 1; }
   install -Dm755 "${s}/launcher" "${pkgdir}/usr/bin/mechanix-launcher"
+  # Upstream's password stack includes Fedora's password-auth; ours is Arch's.
+  install -Dm644 "${srcdir}/mechanix.pam" "${pkgdir}/etc/pam.d/mechanix"
+  install -Dm644 "${s}/pam.d/mechanix-pin" "${pkgdir}/etc/pam.d/mechanix-pin"
+  install -Dm644 "${s}/pam.d/mechanix-pin-check" "${pkgdir}/etc/pam.d/mechanix-pin-check"
   install -Dm644 "${s}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

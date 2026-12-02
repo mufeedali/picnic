@@ -1,0 +1,27 @@
+# mxbrightnessd - Mechanix's brightness daemon: the launcher's slider and auto-brightness go
+# through it. Thin, like the kernel: scripts/picnic-mechanix.sh stages _commit's build.
+pkgname=mxbrightnessd
+_repo=https://github.com/mecha-org/mxbrightnessd
+_commit=e31ac30bf6d6b24a7a1cdef7d27b1adf7cb3cdf4  # canary
+pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
+pkgrel=1
+pkgdesc="Mechanix brightness daemon"
+arch=('aarch64')
+url="${_repo}"
+license=('BSD-3-Clause')
+depends=('glibc' 'libgcc' 'systemd')
+options=('!debug')
+
+package() {
+  local s="${startdir}/staged"
+  [ -x "${s}/mxbrightnessd" ] || { echo "no staged build: run scripts/picnic.sh mechanix"; return 1; }
+  # A stale stage would ship under the new pin; a MECHANIX_SRC build is marked local.
+  [ -e "${s}/local" ] || [ "$(cat "${s}/commit" 2>/dev/null)" = "${_commit}" ] \
+    || { echo "staged build is not ${_commit}: run scripts/picnic.sh mechanix"; return 1; }
+  install -Dm755 "${s}/mxbrightnessd" "${pkgdir}/usr/bin/mxbrightnessd"
+  install -Dm644 "${s}/data/mxbrightnessd.service" "${pkgdir}/usr/lib/systemd/user/mxbrightnessd.service"
+  install -Dm644 "${s}/data/90-mxbrightnessd.rules" "${pkgdir}/usr/lib/udev/rules.d/90-mxbrightnessd.rules"
+  install -Dm644 "${s}/data/org.mechanix.brightness.toml" \
+    "${pkgdir}/usr/share/mxconfig/schemas/org.mechanix.brightness.toml"
+  install -Dm644 "${s}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

@@ -2,8 +2,8 @@
 # picnic.sh — build and install this branch's committed changes as a [picnic] repo above [pocknix].
 #
 #   scripts/picnic.sh list                     changed packages and versions
-#   scripts/picnic.sh mechanix                 cross-build Mechanix from local trees for build
-#                                              (MECHANIX_SRC, default ~/Projects/mecha)
+#   scripts/picnic.sh mechanix                 cross-build Mechanix at its PKGBUILDs' _commit for build
+#                                              (MECHANIX_SRC=<dir>: local trees instead)
 #   scripts/picnic.sh build                    build them (pin-only changes are repackaged, see repin)
 #   scripts/picnic.sh repo <dir>               make <dir> the `picnic` repo from build/localrepo
 #   scripts/picnic.sh install <user@host> <dir> [pkg...]

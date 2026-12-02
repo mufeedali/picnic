@@ -1,9 +1,9 @@
-# picnic-desktop-mechanix - desktop mode as the Mechanix session: compositor, shell, portals,
-# the lock screen's PAM services and the board's rotation and scale.
+# picnic-desktop-mechanix - desktop mode as the Mechanix session: compositor, shell, brightness,
+# portals, the lock screen's PIN tool and the board's rotation and scale.
 # Build with ./nodeps: its deps are this repo's own packages.
 pkgname=picnic-desktop-mechanix
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="picnic desktop flavour: Mechanix"
 arch=('any')
 url="https://github.com/mufeedali/pocknix-os"
@@ -11,25 +11,17 @@ license=('GPL-2.0-or-later')
 depends=('bash'
          'mechanix-comp'
          'mechanix-launcher'
+         'mechanix-session'
+         'mxbrightnessd'
          'openssl'
-         'pam'
-         'pam_pwdfile'
          'xdg-desktop-portal-gtk')
 provides=('pocknix-desktop-flavour')
-backup=('etc/pam.d/mechanix-lockscreen-pin'
-        'etc/pam.d/mechanix-lockscreen-password')
 source=('50-mechanix-display.sh'
-        'mechanix-lockscreen-pin'
-        'mechanix-lockscreen-password'
         'picnic-lockscreen-pin')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/50-mechanix-display.sh" \
     "${pkgdir}/usr/lib/pocknix/desktop.d/50-mechanix-display.sh"
-  # Without these, PAM falls back to /etc/pam.d/other, which denies: no way to unlock.
-  install -Dm644 "${srcdir}/mechanix-lockscreen-pin" "${pkgdir}/etc/pam.d/mechanix-lockscreen-pin"
-  install -Dm644 "${srcdir}/mechanix-lockscreen-password" \
-    "${pkgdir}/etc/pam.d/mechanix-lockscreen-password"
   install -Dm755 "${srcdir}/picnic-lockscreen-pin" "${pkgdir}/usr/bin/picnic-lockscreen-pin"
 }

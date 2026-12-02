@@ -1,0 +1,5 @@
+#%PAM-1.0
+
+# The lock screen's password method. Arch's pambase has no password-auth, and its system-auth
+# asks only for the password: fingerprint is added to it by hand, if at all.
+auth     include  system-auth

@@ -1,6 +1,0 @@
-#%PAM-1.0
-# The lock screen's PIN method, with faillock as in system-auth.
-auth     required                 pam_faillock.so  preauth
-auth     [success=1 default=bad]  pam_pwdfile.so   pwdfile=/etc/mechanix/pin.passwd
-auth     [default=die]            pam_faillock.so  authfail
-auth     required                 pam_faillock.so  authsucc
