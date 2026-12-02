@@ -21,9 +21,13 @@ loader_needs_seed() {
     [[ -f "${homebrew}/services/.loader.version" ]] || return 0
 
     # sort -V ranks -pre1 above the release; ~pre1 sorts below it.
-    local bundled current newest
+    local bundled current newest cmajor bmajor
     bundled=$(<"${loader_version_src}"); bundled=${bundled//-/\~}
     current=$(<"${homebrew}/services/.loader.version"); current=${current//-/\~}
+    # Decky 4's frontend needs a Steam client arm64 isn't served yet: a major the OS doesn't bundle
+    # is replaced, so the restore holds until the bundle moves to it.
+    cmajor=${current#v}; cmajor=${cmajor%%.*}; bmajor=${bundled#v}; bmajor=${bmajor%%.*}
+    [[ "${cmajor}" =~ ^[0-9]+$ && "${bmajor}" =~ ^[0-9]+$ ]] && (( cmajor > bmajor )) && return 0
     newest=$(printf '%s\n%s\n' "${current}" "${bundled}" | sort -V | tail -n1)
     [[ "${newest}" == "${bundled}" && "${bundled}" != "${current}" ]]
 }
@@ -45,9 +49,8 @@ if loader_needs_seed && [[ -x "${loader_src}" ]]; then
 fi
 
 if [[ ! -f "${homebrew}/settings/loader.json" ]]; then
-    # Default new installs to Decky's prerelease channel, paired with the Steam beta client
-    # default: Decky's fixes for a new client build land in prereleases first.
-    printf '{\n  "branch": 1\n}\n' >"${homebrew}/settings/loader.json"
+    # Stable: prereleases have outrun the arm64 Steam client (the 4.x frontend never loads).
+    printf '{\n  "branch": 0\n}\n' >"${homebrew}/settings/loader.json"
 fi
 
 if [[ -d "$src" ]]; then
