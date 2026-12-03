@@ -5,6 +5,8 @@ _repo=https://github.com/mecha-org/mechanix-comp
 _commit=f6bb05f96189d58db0cbb7264975d7f736b4b6ef  # canary
 pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
 pkgrel=1
+# Older builds were versioned r<build time>, which sorts above r<commit date>.
+epoch=1
 pkgdesc="Mechanix compositor"
 arch=('aarch64')
 url="${_repo}"

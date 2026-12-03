@@ -5,6 +5,8 @@ _repo=https://github.com/mecha-org/mechanix-launcher
 _commit=e1b07efff0d68f764f7f411951eb0463d1be1251  # canary
 pkgver=$(cat "${startdir}/staged/version" 2>/dev/null || echo 0)
 pkgrel=1
+# Older builds were versioned r<build time>, which sorts above r<commit date>.
+epoch=1
 pkgdesc="Mechanix shell"
 arch=('aarch64')
 url="${_repo}"
