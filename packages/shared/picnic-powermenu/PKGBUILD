@@ -2,10 +2,10 @@
 # after the greeter's ~1 s cold start. The long-press buzz lives in powerdevil (0002).
 pkgname=picnic-powermenu
 pkgver=0.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc="picnic power menu: Plasma's logout prompt kept loaded"
 arch=('any')
-url="https://github.com/mufeedali/pocknix-os"
+url="https://github.com/mufeedali/picnic"
 license=('GPL-2.0-or-later')
 depends=('plasma-workspace'   # ships ksmserver-logout-greeter, the menu kept loaded
          'dbus-broker'        # the override relies on its first-found-wins service directories

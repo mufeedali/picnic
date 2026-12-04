@@ -3,10 +3,10 @@
 # Build with ./nodeps: its deps are this repo's own packages.
 pkgname=picnic-desktop-mechanix
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="picnic desktop flavour: Mechanix"
 arch=('any')
-url="https://github.com/mufeedali/pocknix-os"
+url="https://github.com/mufeedali/picnic"
 license=('GPL-2.0-or-later')
 depends=('bash'
          'mechanix-comp'
